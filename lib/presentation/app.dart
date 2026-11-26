@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:multi_timer/domain/entities/app_theme_mode.dart';
+import 'package:multi_timer/presentation/pages/app_shell.dart';
 import 'package:multi_timer/presentation/providers/settings_provider.dart';
 import 'package:multi_timer/presentation/theme/app_theme.dart';
 
@@ -16,7 +17,7 @@ class MainApp extends ConsumerWidget {
       themeMode: ThemeMode.values.byName(themeMode.name),
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
-      home: Scaffold(body: Center(child: Text('Hello World!'))),
+      home: AppShell(),
     );
   }
 }
