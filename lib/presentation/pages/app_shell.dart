@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:multi_timer/presentation/widgets/duration_input.dart';
+import 'package:multi_timer/presentation/widgets/sound_tile.dart';
 
 class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key});
@@ -15,10 +17,19 @@ class _AppShellState extends ConsumerState<AppShell> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: switch (_selectedIndex) {
-        0 => Center(child: Text('Timers')),
+        0 => Center(
+          child: DurationInput(
+            initialSeconds: 300,
+            onChanged: (value) {
+              print(value);
+            },
+          ),
+        ),
         1 => Center(child: Text('Presets')),
         2 => Center(child: Text('Histórico')),
-        3 => Center(child: Text('Ajustes')),
+        3 => Center(
+          child: SoundTile(soundId: 'default', onChanged: (value) {}),
+        ),
         _ => Center(),
       },
       bottomNavigationBar: NavigationBar(
