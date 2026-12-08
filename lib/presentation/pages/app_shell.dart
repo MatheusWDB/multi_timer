@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:multi_timer/presentation/widgets/duration_input.dart';
+import 'package:multi_timer/presentation/pages/home/home_page.dart';
 import 'package:multi_timer/presentation/widgets/sound_tile.dart';
 
 class AppShell extends ConsumerStatefulWidget {
@@ -17,14 +17,7 @@ class _AppShellState extends ConsumerState<AppShell> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: switch (_selectedIndex) {
-        0 => Center(
-          child: DurationInput(
-            initialSeconds: 300,
-            onChanged: (value) {
-              print(value);
-            },
-          ),
-        ),
+        0 => const HomePage(),
         1 => Center(child: Text('Presets')),
         2 => Center(child: Text('Histórico')),
         3 => Center(
