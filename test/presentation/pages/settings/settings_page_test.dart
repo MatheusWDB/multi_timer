@@ -1,0 +1,199 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:multi_timer/domain/entities/app_theme_mode.dart';
+import 'package:multi_timer/domain/entities/settings_entity.dart';
+import 'package:multi_timer/domain/repositories/settings_repository.dart';
+import 'package:multi_timer/presentation/pages/settings/settings_page.dart';
+import 'package:multi_timer/presentation/providers/dependency_providers.dart';
+
+// Repositório em memória: guarda o que foi salvo para o teste conferir.
+class _FakeSettingsRepository implements SettingsRepository {
+  SettingsEntity current;
+
+  _FakeSettingsRepository(this.current);
+
+  @override
+  Future<SettingsEntity> getSettings() async => current;
+
+  @override
+  Future<void> saveSettings(SettingsEntity settings) async {
+    current = settings;
+  }
+}
+
+void main() {
+  const customSettings = SettingsEntity(
+    defaultSoundId: 'rooster',
+    vibrate: false,
+    keepScreenOn: true,
+    themeMode: AppThemeMode.dark,
+    historyRetentionDays: 30,
+  );
+
+  late _FakeSettingsRepository repository;
+
+  Future<void> pumpPage(
+    WidgetTester tester, {
+    SettingsEntity settings = customSettings,
+    bool settle = true,
+  }) async {
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    repository = _FakeSettingsRepository(settings);
+    final container = ProviderContainer(
+      overrides: [settingsRepositoryProvider.overrideWithValue(repository)],
+    );
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: SettingsPage()),
+      ),
+    );
+    if (settle) await tester.pumpAndSettle();
+  }
+
+  SwitchListTile switchTile(WidgetTester tester, String title) {
+    return tester.widget<SwitchListTile>(
+      find.widgetWithText(SwitchListTile, title),
+    );
+  }
+
+  group('SettingsPage - exibição', () {
+    testWidgets('enquanto carrega mostra o indicador, já com o AppBar', (
+      tester,
+    ) async {
+      await pumpPage(tester, settle: false);
+
+      expect(find.text('Ajustes'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('mostra os valores atuais de cada ajuste', (tester) async {
+      await pumpPage(tester);
+
+      expect(find.text('Galo'), findsOneWidget);
+      expect(switchTile(tester, 'Vibrar').value, isFalse);
+      expect(switchTile(tester, 'Manter tela ligada').value, isTrue);
+
+      final theme = tester.widget<SegmentedButton<AppThemeMode>>(
+        find.byType(SegmentedButton<AppThemeMode>),
+      );
+      expect(theme.selected, {AppThemeMode.dark});
+
+      final retention = tester.widget<DropdownMenu<int>>(
+        find.byType(DropdownMenu<int>),
+      );
+      expect(retention.initialSelection, 30);
+    });
+
+    testWidgets('retenção fora das opções padrão entra no menu, em ordem', (
+      tester,
+    ) async {
+      await pumpPage(
+        tester,
+        settings: customSettings.copyWith(historyRetentionDays: 45),
+      );
+
+      final retention = tester.widget<DropdownMenu<int>>(
+        find.byType(DropdownMenu<int>),
+      );
+      expect(retention.dropdownMenuEntries.map((entry) => entry.value), [
+        7,
+        30,
+        45,
+        90,
+        365,
+      ]);
+      expect(retention.initialSelection, 45);
+    });
+  });
+
+  group('SettingsPage - salvar alterações', () {
+    testWidgets('alternar "Vibrar" salva o novo valor', (tester) async {
+      await pumpPage(tester);
+
+      await tester.tap(find.widgetWithText(SwitchListTile, 'Vibrar'));
+      await tester.pumpAndSettle();
+
+      expect(repository.current.vibrate, isTrue);
+      expect(switchTile(tester, 'Vibrar').value, isTrue);
+    });
+
+    testWidgets('alternar "Manter tela ligada" salva o novo valor', (
+      tester,
+    ) async {
+      await pumpPage(tester);
+
+      await tester.tap(
+        find.widgetWithText(SwitchListTile, 'Manter tela ligada'),
+      );
+      await tester.pumpAndSettle();
+
+      expect(repository.current.keepScreenOn, isFalse);
+    });
+
+    testWidgets('escolher outro tema salva o tema', (tester) async {
+      await pumpPage(tester);
+
+      await tester.tap(find.text('Claro'));
+      await tester.pumpAndSettle();
+
+      expect(repository.current.themeMode, AppThemeMode.light);
+    });
+
+    testWidgets('escolher outro som salva o som padrão', (tester) async {
+      await pumpPage(tester);
+
+      await tester.tap(find.text('Som'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('Sino suave'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(repository.current.defaultSoundId, 'soft_bell');
+      expect(find.text('Sino suave'), findsOneWidget);
+    });
+
+    testWidgets('escolher outra retenção salva os dias', (tester) async {
+      await pumpPage(tester);
+
+      final dropdown = find.byType(DropdownMenu<int>);
+      final textField = find.descendant(
+        of: dropdown,
+        matching: find.byType(TextField),
+      );
+
+      await tester.tap(textField);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('90').last);
+      await tester.pumpAndSettle();
+
+      expect(repository.current.historyRetentionDays, 90);
+    });
+
+    testWidgets('mudar um ajuste não altera os outros', (tester) async {
+      await pumpPage(tester);
+
+      await tester.tap(find.text('Escuro'));
+      await tester.tap(find.widgetWithText(SwitchListTile, 'Vibrar'));
+      await tester.pumpAndSettle();
+
+      expect(repository.current.defaultSoundId, 'rooster');
+      expect(repository.current.keepScreenOn, isTrue);
+      expect(repository.current.historyRetentionDays, 30);
+      expect(repository.current.vibrate, isTrue);
+    });
+  });
+}

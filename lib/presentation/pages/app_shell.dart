@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:multi_timer/presentation/pages/history/history_page.dart';
 import 'package:multi_timer/presentation/pages/home/home_page.dart';
 import 'package:multi_timer/presentation/pages/presets/presets_page.dart';
-import 'package:multi_timer/presentation/widgets/sound_tile.dart';
+import 'package:multi_timer/presentation/pages/settings/settings_page.dart';
 
 class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key});
@@ -22,10 +22,7 @@ class _AppShellState extends ConsumerState<AppShell> {
         0 => const HomePage(),
         1 => const PresetsPage(),
         2 => const HistoryPage(),
-        3 => Center(
-          child: SoundTile(soundId: 'default', onChanged: (value) {}),
-        ),
-        _ => Center(),
+        _ => const SettingsPage(),
       },
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
