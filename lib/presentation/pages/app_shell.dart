@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:multi_timer/presentation/pages/history/history_page.dart';
 import 'package:multi_timer/presentation/pages/home/home_page.dart';
 import 'package:multi_timer/presentation/pages/presets/presets_page.dart';
 import 'package:multi_timer/presentation/widgets/sound_tile.dart';
@@ -20,7 +21,7 @@ class _AppShellState extends ConsumerState<AppShell> {
       body: switch (_selectedIndex) {
         0 => const HomePage(),
         1 => const PresetsPage(),
-        2 => Center(child: Text('Histórico')),
+        2 => const HistoryPage(),
         3 => Center(
           child: SoundTile(soundId: 'default', onChanged: (value) {}),
         ),
