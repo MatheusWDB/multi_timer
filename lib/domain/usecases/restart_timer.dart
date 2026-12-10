@@ -35,10 +35,7 @@ class RestartTimer {
     await _repository.update(restartedTimer);
 
     if (restartedTimer.status == TimerStatus.running) {
-      await _scheduler.scheduleAlarm(
-        notificationId: timer.notificationId,
-        endsAt: restartedTimer.endsAt!,
-      );
+      await _scheduler.scheduleAlarm(timer: restartedTimer);
     }
 
     return restartedTimer;

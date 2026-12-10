@@ -36,10 +36,7 @@ class AddMinute {
     await _repository.update(updatedTimer);
 
     if (updatedTimer.status == TimerStatus.running) {
-      await _scheduler.scheduleAlarm(
-        notificationId: timer.notificationId,
-        endsAt: updatedTimer.endsAt!,
-      );
+      await _scheduler.scheduleAlarm(timer: updatedTimer);
     }
 
     return updatedTimer;

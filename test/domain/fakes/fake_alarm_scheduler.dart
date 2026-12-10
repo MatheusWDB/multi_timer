@@ -1,3 +1,4 @@
+import 'package:multi_timer/domain/entities/timer.dart';
 import 'package:multi_timer/domain/services/alarm_scheduler.dart';
 
 class FakeAlarmScheduler implements AlarmScheduler {
@@ -5,11 +6,8 @@ class FakeAlarmScheduler implements AlarmScheduler {
   final List<int> cancelled = [];
 
   @override
-  Future<void> scheduleAlarm({
-    required int notificationId,
-    required DateTime endsAt,
-  }) async {
-    scheduled[notificationId] = endsAt;
+  Future<void> scheduleAlarm({required TimerEntity timer}) async {
+    scheduled[timer.notificationId] = timer.endsAt!;
   }
 
   @override

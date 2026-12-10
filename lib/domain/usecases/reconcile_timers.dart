@@ -30,10 +30,7 @@ class ReconcileTimers {
         final finishedTimer = await _finishTimer(timerId: timer.id!);
         finishedTimers.add(finishedTimer);
       } else {
-        await _scheduler.scheduleAlarm(
-          notificationId: timer.notificationId,
-          endsAt: timer.endsAt!,
-        );
+        await _scheduler.scheduleAlarm(timer: timer);
       }
     }
 

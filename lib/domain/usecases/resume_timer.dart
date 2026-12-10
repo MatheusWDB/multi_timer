@@ -37,10 +37,8 @@ class ResumeTimer {
     );
 
     await _repository.update(updatedTimer);
-    await _scheduler.scheduleAlarm(
-      notificationId: updatedTimer.notificationId,
-      endsAt: endsAt,
-    );
+
+    await _scheduler.scheduleAlarm(timer: updatedTimer);
     return updatedTimer;
   }
 }

@@ -65,10 +65,7 @@ class StartTimer {
 
     final insertedTimer = await _repository.insert(timer);
 
-    await _scheduler.scheduleAlarm(
-      notificationId: insertedTimer.notificationId,
-      endsAt: insertedTimer.endsAt!,
-    );
+    await _scheduler.scheduleAlarm(timer: insertedTimer);
 
     return insertedTimer;
   }
