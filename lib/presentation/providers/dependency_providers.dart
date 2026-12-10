@@ -1,4 +1,5 @@
 import 'package:multi_timer/core/services/noop_alarm_scheduler.dart';
+import 'package:multi_timer/core/services/permission_handler_permission_service.dart';
 import 'package:multi_timer/core/services/wakelock_plus_screen_wakelock.dart';
 import 'package:multi_timer/data/database/app_database.dart';
 import 'package:multi_timer/data/repositories/sqlite_preset_repository.dart';
@@ -8,6 +9,7 @@ import 'package:multi_timer/domain/repositories/preset_repository.dart';
 import 'package:multi_timer/domain/repositories/settings_repository.dart';
 import 'package:multi_timer/domain/repositories/timer_repository.dart';
 import 'package:multi_timer/domain/services/alarm_scheduler.dart';
+import 'package:multi_timer/domain/services/permission_service.dart';
 import 'package:multi_timer/domain/services/screen_wakelock.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -39,3 +41,7 @@ Clock clock(Ref ref) => DateTime.now;
 
 @Riverpod(keepAlive: true)
 ScreenWakelock screenWakelock(Ref ref) => WakelockPlusScreenWakelock();
+
+@Riverpod(keepAlive: true)
+PermissionService permissionService(Ref ref) =>
+    PermissionHandlerPermissionService();
