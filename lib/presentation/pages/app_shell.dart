@@ -4,6 +4,7 @@ import 'package:multi_timer/presentation/pages/history/history_page.dart';
 import 'package:multi_timer/presentation/pages/home/home_page.dart';
 import 'package:multi_timer/presentation/pages/presets/presets_page.dart';
 import 'package:multi_timer/presentation/pages/settings/settings_page.dart';
+import 'package:multi_timer/presentation/widgets/expired_timers_watcher.dart';
 
 class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key});
@@ -18,12 +19,14 @@ class _AppShellState extends ConsumerState<AppShell> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: switch (_selectedIndex) {
-        0 => const HomePage(),
-        1 => const PresetsPage(),
-        2 => const HistoryPage(),
-        _ => const SettingsPage(),
-      },
+      body: ExpiredTimersWatcher(
+        child: switch (_selectedIndex) {
+          0 => const HomePage(),
+          1 => const PresetsPage(),
+          2 => const HistoryPage(),
+          _ => const SettingsPage(),
+        },
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
         onDestinationSelected: (value) => setState(() {

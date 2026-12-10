@@ -127,13 +127,6 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  // Avança o relógio e dá tempo para o ticker emitir.
-  Future<void> advance(WidgetTester tester, Duration duration) async {
-    currentNow = currentNow.add(duration);
-    await tester.pump(const Duration(seconds: 1));
-    await tester.pumpAndSettle();
-  }
-
   TimerEntity savedTimer() => repository.timers.single;
 
   group('HomeTimersList - exibição', () {
@@ -315,43 +308,6 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.textContaining('limite máximo de duração'), findsOneWidget);
-    });
-  });
-
-  group('HomeTimersList - finalização automática', () {
-    testWidgets('timer vencido é finalizado e sai da lista', (tester) async {
-      await insertTimer(endsIn: const Duration(seconds: 10));
-      await pumpList(tester);
-
-      await advance(tester, const Duration(seconds: 11));
-
-      expect(savedTimer().status, TimerStatus.finished);
-      expect(find.text('Nenhum timer em andamento'), findsOneWidget);
-    });
-
-    testWidgets('timer que ainda não venceu continua rodando', (tester) async {
-      await insertTimer(endsIn: const Duration(seconds: 10));
-      await pumpList(tester);
-
-      await advance(tester, const Duration(seconds: 5));
-
-      expect(savedTimer().status, TimerStatus.running);
-      expect(find.text('Macarrão'), findsOneWidget);
-    });
-
-    testWidgets('finaliza só o vencido quando há mais de um timer', (
-      tester,
-    ) async {
-      await insertTimer(name: 'Curto', endsIn: const Duration(seconds: 10));
-      await insertTimer(name: 'Longo', endsIn: const Duration(minutes: 10));
-      await pumpList(tester);
-
-      await advance(tester, const Duration(seconds: 11));
-
-      expect(repository.timers[0].status, TimerStatus.finished);
-      expect(repository.timers[1].status, TimerStatus.running);
-      expect(find.text('Curto'), findsNothing);
-      expect(find.text('Longo'), findsOneWidget);
     });
   });
 

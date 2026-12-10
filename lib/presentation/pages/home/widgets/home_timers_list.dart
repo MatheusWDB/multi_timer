@@ -24,7 +24,6 @@ class HomeTimersList extends ConsumerStatefulWidget {
 }
 
 class _HomeTimersListState extends ConsumerState<HomeTimersList> {
-  final _finishing = <int>{};
   late final ScreenWakelock _screenWakelock;
 
   @override
@@ -45,10 +44,6 @@ class _HomeTimersListState extends ConsumerState<HomeTimersList> {
   Widget build(BuildContext context) {
     ref.listen(settingsProvider, (previous, next) {
       if (next.value != null) _applyWakelock(next.value!.keepScreenOn);
-    });
-
-    ref.listen(tickerProvider, (previous, next) {
-      if (next.value != null) _finishExpired(next.value!);
     });
 
     ref.watch(tickerProvider);
@@ -96,31 +91,6 @@ class _HomeTimersListState extends ConsumerState<HomeTimersList> {
 
   void _applyWakelock(bool value) =>
       value ? _screenWakelock.enable() : _screenWakelock.disable();
-
-  void _finishExpired(DateTime now) {
-    final timers = ref.read(activeTimersProvider).value ?? [];
-
-    for (final timer in timers) {
-      if (timer.status == TimerStatus.running &&
-          timer.endsAt != null &&
-          !timer.endsAt!.isAfter(now) &&
-          !_finishing.contains(timer.id)) {
-        _finish(timer.id!);
-      }
-    }
-  }
-
-  Future<void> _finish(int id) async {
-    _finishing.add(id);
-
-    try {
-      await ref.read(activeTimersProvider.notifier).finish(id);
-    } catch (_) {
-      // Falhas no encerramento automático são ignoradas.
-    } finally {
-      _finishing.remove(id);
-    }
-  }
 
   Future<void> _run(Future<void> Function() action) async {
     try {
