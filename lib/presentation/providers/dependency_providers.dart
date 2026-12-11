@@ -1,4 +1,5 @@
-import 'package:multi_timer/core/services/noop_alarm_scheduler.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:multi_timer/core/services/local_notification_alarm_scheduler.dart';
 import 'package:multi_timer/core/services/permission_handler_permission_service.dart';
 import 'package:multi_timer/core/services/wakelock_plus_screen_wakelock.dart';
 import 'package:multi_timer/data/database/app_database.dart';
@@ -32,9 +33,11 @@ PresetRepository presetRepository(Ref ref) =>
 SettingsRepository settingsRepository(Ref ref) =>
     SqliteSettingsRepository(appDatabase: ref.watch(appDatabaseProvider));
 
-// Trocar pela implementação real no item 8.
 @Riverpod(keepAlive: true)
-AlarmScheduler alarmScheduler(Ref ref) => NoopAlarmScheduler();
+AlarmScheduler alarmScheduler(Ref ref) => LocalNotificationAlarmScheduler(
+  plugin: FlutterLocalNotificationsPlugin(),
+  settingsRepository: ref.watch(settingsRepositoryProvider),
+);
 
 @Riverpod(keepAlive: true)
 Clock clock(Ref ref) => DateTime.now;

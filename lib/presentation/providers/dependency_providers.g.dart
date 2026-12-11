@@ -225,7 +225,7 @@ final class AlarmSchedulerProvider
   }
 }
 
-String _$alarmSchedulerHash() => r'37748ec771d1b198d32b6b006e2fd15e47c7af72';
+String _$alarmSchedulerHash() => r'a766fa9829e0209b287ec14fb1c060147a2ecdf0';
 
 @ProviderFor(clock)
 final clockProvider = ClockProvider._();
