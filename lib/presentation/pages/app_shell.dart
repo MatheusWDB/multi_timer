@@ -4,7 +4,11 @@ import 'package:multi_timer/presentation/pages/history/history_page.dart';
 import 'package:multi_timer/presentation/pages/home/home_page.dart';
 import 'package:multi_timer/presentation/pages/presets/presets_page.dart';
 import 'package:multi_timer/presentation/pages/settings/settings_page.dart';
+import 'package:multi_timer/presentation/providers/active_timers_provider.dart';
+import 'package:multi_timer/presentation/providers/dependency_providers.dart';
+import 'package:multi_timer/presentation/providers/history_provider.dart';
 import 'package:multi_timer/presentation/widgets/expired_timers_watcher.dart';
+import 'package:multi_timer/presentation/widgets/permission_denied_dialog.dart';
 
 class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key});
@@ -13,8 +17,36 @@ class AppShell extends ConsumerStatefulWidget {
   ConsumerState<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends ConsumerState<AppShell> {
+class _AppShellState extends ConsumerState<AppShell>
+    with WidgetsBindingObserver {
   int _selectedIndex = 0;
+  bool _permissionsChecked = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_permissionsChecked) _checkPermissions();
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    super.didChangeAppLifecycleState(state);
+
+    if (state == AppLifecycleState.resumed) {
+      ref.invalidate(activeTimersProvider);
+      ref.invalidate(historyProvider);
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -56,5 +88,23 @@ class _AppShellState extends ConsumerState<AppShell> {
         ],
       ),
     );
+  }
+
+  Future<void> _checkPermissions() async {
+    final permissionProvider = ref.read(permissionServiceProvider);
+
+    final notificationsPermission = await permissionProvider
+        .requestNotifications();
+    final exactAlarmsPermission = await permissionProvider.requestExactAlarms();
+
+    if ((!notificationsPermission || !exactAlarmsPermission) && mounted) {
+      await showPermissionDeniedDialog(
+        context,
+        message: "Sem isso o alarme pode não tocar com o app fechado.",
+        onOpenSettings: permissionProvider.openSettings,
+      );
+    }
+
+    _permissionsChecked = true;
   }
 }
