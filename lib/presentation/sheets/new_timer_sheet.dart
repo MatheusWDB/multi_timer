@@ -47,46 +47,48 @@ class _NewTimerSheetState extends ConsumerState<NewTimerSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(
-        16,
-        16,
-        16,
-        16 + MediaQuery.viewInsetsOf(context).bottom,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 16,
-        children: [
-          Text('Novo timer', style: Theme.of(context).textTheme.titleLarge),
-          TextField(
-            controller: _nameController,
-            decoration: InputDecoration(labelText: 'Nome (opcional)'),
-          ),
-          DurationInput(
-            initialSeconds: _durationSeconds,
-            onChanged: (value) => _update(() => _durationSeconds = value),
-          ),
-          ColorPickerRow(
-            selected: _color,
-            onSelected: (value) => _update(() => _color = value),
-          ),
-          SoundTile(
-            soundId: _soundId,
-            onChanged: (value) => _update(() => _soundId = value),
-          ),
-          if (_error != null)
-            Text(
-              _error!,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.error,
-              ),
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          16,
+          16,
+          16,
+          16 + MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 16,
+          children: [
+            Text('Novo timer', style: Theme.of(context).textTheme.titleLarge),
+            TextField(
+              controller: _nameController,
+              decoration: InputDecoration(labelText: 'Nome (opcional)'),
             ),
-          FilledButton(
-            onPressed: _canSubmit ? _submit : null,
-            child: Text('Iniciar'),
-          ),
-        ],
+            DurationInput(
+              initialSeconds: _durationSeconds,
+              onChanged: (value) => _update(() => _durationSeconds = value),
+            ),
+            ColorPickerRow(
+              selected: _color,
+              onSelected: (value) => _update(() => _color = value),
+            ),
+            SoundTile(
+              soundId: _soundId,
+              onChanged: (value) => _update(() => _soundId = value),
+            ),
+            if (_error != null)
+              Text(
+                _error!,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.error,
+                ),
+              ),
+            FilledButton(
+              onPressed: _canSubmit ? _submit : null,
+              child: Text('Iniciar'),
+            ),
+          ],
+        ),
       ),
     );
   }

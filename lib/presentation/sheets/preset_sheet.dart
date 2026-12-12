@@ -61,58 +61,60 @@ class _PresetSheetState extends ConsumerState<PresetSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(
-        16,
-        16,
-        16,
-        16 + MediaQuery.viewInsetsOf(context).bottom,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 16,
-        children: [
-          Text(
-            widget.preset != null ? 'Editar preset' : 'Novo preset',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          TextField(
-            controller: _nameController,
-            decoration: InputDecoration(labelText: 'Nome'),
-            onChanged: (_) => _update(() {}),
-          ),
-          DurationInput(
-            initialSeconds: _durationSeconds,
-            onChanged: (value) => _update(() => _durationSeconds = value),
-          ),
-          ColorPickerRow(
-            selected: _color,
-            onSelected: (value) => _update(() => _color = value),
-          ),
-          SoundTile(
-            soundId: _soundId,
-            onChanged: (value) => _update(() => _soundId = value),
-          ),
-          if (_error != null)
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          16,
+          16,
+          16,
+          16 + MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 16,
+          children: [
             Text(
-              _error!,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.error,
-              ),
+              widget.preset != null ? 'Editar preset' : 'Novo preset',
+              style: Theme.of(context).textTheme.titleLarge,
             ),
-          FilledButton(
-            onPressed: _canSubmit ? _submit : null,
-            child: Text('Salvar'),
-          ),
-          if (_isEditing)
-            TextButton(
-              onPressed: _delete,
-              style: TextButton.styleFrom(
-                foregroundColor: Theme.of(context).colorScheme.error,
-              ),
-              child: Text('Excluir preset'),
+            TextField(
+              controller: _nameController,
+              decoration: InputDecoration(labelText: 'Nome'),
+              onChanged: (_) => _update(() {}),
             ),
-        ],
+            DurationInput(
+              initialSeconds: _durationSeconds,
+              onChanged: (value) => _update(() => _durationSeconds = value),
+            ),
+            ColorPickerRow(
+              selected: _color,
+              onSelected: (value) => _update(() => _color = value),
+            ),
+            SoundTile(
+              soundId: _soundId,
+              onChanged: (value) => _update(() => _soundId = value),
+            ),
+            if (_error != null)
+              Text(
+                _error!,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.error,
+                ),
+              ),
+            FilledButton(
+              onPressed: _canSubmit ? _submit : null,
+              child: Text('Salvar'),
+            ),
+            if (_isEditing)
+              TextButton(
+                onPressed: _delete,
+                style: TextButton.styleFrom(
+                  foregroundColor: Theme.of(context).colorScheme.error,
+                ),
+                child: Text('Excluir preset'),
+              ),
+          ],
+        ),
       ),
     );
   }
