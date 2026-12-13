@@ -100,7 +100,7 @@ void main() {
     );
   }
 
-  Future<void> insertFinished(String name) {
+  Future<void> insertFinished(String name, {DateTime? finishedAt}) {
     return repository.insert(
       TimerEntity(
         name: name,
@@ -110,7 +110,7 @@ void main() {
         remainingSeconds: 600,
         notificationId: 2,
         createdAt: fixedNow,
-        finishedAt: fixedNow,
+        finishedAt: finishedAt ?? fixedNow,
         status: TimerStatus.finished,
       ),
     );
@@ -229,6 +229,34 @@ void main() {
       await backgroundAndResume(tester);
 
       expect(find.text('Café'), findsOneWidget);
+    });
+  });
+
+  group('AppShell - limpeza do histórico', () {
+    final oldDate = fixedNow.subtract(const Duration(days: 40));
+
+    testWidgets('ao abrir apaga o histórico mais antigo que a retenção', (
+      tester,
+    ) async {
+      await insertFinished('Antigo', finishedAt: oldDate);
+      await insertFinished('Recente');
+
+      await pumpShell(tester);
+
+      expect(repository.timers.map((timer) => timer.name), ['Recente']);
+    });
+
+    testWidgets('ao voltar do segundo plano limpa antes de recarregar', (
+      tester,
+    ) async {
+      await pumpShell(tester);
+      await openTab(tester, 'Histórico');
+
+      await insertFinished('Antigo', finishedAt: oldDate);
+      await backgroundAndResume(tester);
+
+      expect(repository.timers, isEmpty);
+      expect(find.text('Antigo'), findsNothing);
     });
   });
 }

@@ -378,3 +378,44 @@ final class ReconcileTimersProvider
 }
 
 String _$reconcileTimersHash() => r'0b656b7797944b1c56237cd0f3d18360fae49933';
+
+@ProviderFor(cleanupHistory)
+final cleanupHistoryProvider = CleanupHistoryProvider._();
+
+final class CleanupHistoryProvider
+    extends $FunctionalProvider<CleanupHistory, CleanupHistory, CleanupHistory>
+    with $Provider<CleanupHistory> {
+  CleanupHistoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'cleanupHistoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$cleanupHistoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<CleanupHistory> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  CleanupHistory create(Ref ref) {
+    return cleanupHistory(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(CleanupHistory value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<CleanupHistory>(value),
+    );
+  }
+}
+
+String _$cleanupHistoryHash() => r'dd80be6c687da0eff92a496904fedfcc932c3fe3';

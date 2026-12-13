@@ -7,6 +7,7 @@ import 'package:multi_timer/presentation/pages/settings/settings_page.dart';
 import 'package:multi_timer/presentation/providers/active_timers_provider.dart';
 import 'package:multi_timer/presentation/providers/dependency_providers.dart';
 import 'package:multi_timer/presentation/providers/history_provider.dart';
+import 'package:multi_timer/presentation/providers/usecase_providers.dart';
 import 'package:multi_timer/presentation/widgets/expired_timers_watcher.dart';
 import 'package:multi_timer/presentation/widgets/permission_denied_dialog.dart';
 
@@ -27,8 +28,9 @@ class _AppShellState extends ConsumerState<AppShell>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!_permissionsChecked) _checkPermissions();
+      await _cleanupHistory();
     });
   }
 
@@ -37,8 +39,7 @@ class _AppShellState extends ConsumerState<AppShell>
     super.didChangeAppLifecycleState(state);
 
     if (state == AppLifecycleState.resumed) {
-      ref.invalidate(activeTimersProvider);
-      ref.invalidate(historyProvider);
+      _handleResumed();
     }
   }
 
@@ -106,5 +107,23 @@ class _AppShellState extends ConsumerState<AppShell>
     }
 
     _permissionsChecked = true;
+  }
+
+  Future<void> _cleanupHistory() async {
+    final cleanupHistory = ref.read(cleanupHistoryProvider);
+    try {
+      await cleanupHistory.call();
+    } catch (_) {
+      // limpeza é uma tarefa de manutenção e não pode atrapalhar o app.
+    }
+  }
+
+  Future<void> _handleResumed() async {
+    await _cleanupHistory();
+
+    if (!mounted) return;
+
+    ref.invalidate(activeTimersProvider);
+    ref.invalidate(historyProvider);
   }
 }

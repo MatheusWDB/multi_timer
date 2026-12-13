@@ -1,4 +1,5 @@
 import 'package:multi_timer/domain/usecases/add_minute.dart';
+import 'package:multi_timer/domain/usecases/cleanup_history.dart';
 import 'package:multi_timer/domain/usecases/delete_timer.dart';
 import 'package:multi_timer/domain/usecases/finish_timer.dart';
 import 'package:multi_timer/domain/usecases/pause_timer.dart';
@@ -72,4 +73,11 @@ ReconcileTimers reconcileTimers(Ref ref) => ReconcileTimers(
   scheduler: ref.watch(alarmSchedulerProvider),
   now: ref.watch(clockProvider),
   finishTimer: ref.watch(finishTimerProvider),
+);
+
+@Riverpod(keepAlive: true)
+CleanupHistory cleanupHistory(Ref ref) => CleanupHistory(
+  timerRepository: ref.watch(timerRepositoryProvider),
+  settingsRepository: ref.watch(settingsRepositoryProvider),
+  now: ref.watch(clockProvider),
 );

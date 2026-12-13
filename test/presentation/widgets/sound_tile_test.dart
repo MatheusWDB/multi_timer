@@ -1,18 +1,30 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:multi_timer/core/constants/app_sounds.dart';
+import 'package:multi_timer/presentation/providers/dependency_providers.dart';
 import 'package:multi_timer/presentation/widgets/sound_tile.dart';
+
+import '../../domain/fakes/fake_sound_previewer.dart';
 
 void main() {
   late List<String> changes;
+  late FakeSoundPreviewer previewer;
 
-  setUp(() => changes = []);
+  setUp(() {
+    changes = [];
+    previewer = FakeSoundPreviewer();
+    addTearDown(previewer.dispose);
+  });
 
   Future<void> pumpTile(WidgetTester tester, {required String soundId}) {
     return tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: SoundTile(soundId: soundId, onChanged: changes.add),
+      ProviderScope(
+        overrides: [soundPreviewerProvider.overrideWithValue(previewer)],
+        child: MaterialApp(
+          home: Scaffold(
+            body: SoundTile(soundId: soundId, onChanged: changes.add),
+          ),
         ),
       ),
     );
@@ -96,6 +108,70 @@ void main() {
 
       expect(changes, isEmpty);
       expect(find.byType(BottomSheet), findsNothing);
+    });
+  });
+
+  group('SoundPickerSheet - pré-escuta', () {
+    testWidgets('ouvir toca o som sem selecionar nem fechar o sheet', (
+      tester,
+    ) async {
+      await pumpTile(tester, soundId: 'default');
+      await openSheet(tester);
+
+      // Segundo item da lista: soft_bell.
+      await tester.tap(inSheet(find.byTooltip('Ouvir')).at(1));
+      await tester.pumpAndSettle();
+
+      expect(previewer.played, ['soft_bell']);
+      expect(changes, isEmpty);
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(inSheet(find.byTooltip('Parar')), findsOneWidget);
+    });
+
+    testWidgets('tocar de novo no som que está tocando para a pré-escuta', (
+      tester,
+    ) async {
+      await pumpTile(tester, soundId: 'default');
+      await openSheet(tester);
+      await tester.tap(inSheet(find.byTooltip('Ouvir')).first);
+      await tester.pumpAndSettle();
+
+      await tester.tap(inSheet(find.byTooltip('Parar')));
+      await tester.pumpAndSettle();
+
+      expect(previewer.stopCalls, 1);
+      expect(inSheet(find.byTooltip('Parar')), findsNothing);
+      expect(inSheet(find.byTooltip('Ouvir')), findsNWidgets(5));
+    });
+
+    testWidgets('quando o som termina sozinho o botão volta a "Ouvir"', (
+      tester,
+    ) async {
+      await pumpTile(tester, soundId: 'default');
+      await openSheet(tester);
+      await tester.tap(inSheet(find.byTooltip('Ouvir')).first);
+      await tester.pumpAndSettle();
+      expect(inSheet(find.byTooltip('Parar')), findsOneWidget);
+
+      previewer.complete();
+      await tester.pumpAndSettle();
+
+      expect(inSheet(find.byTooltip('Parar')), findsNothing);
+    });
+
+    testWidgets('ouvir outro som toca o novo e marca só ele como tocando', (
+      tester,
+    ) async {
+      await pumpTile(tester, soundId: 'default');
+      await openSheet(tester);
+
+      await tester.tap(inSheet(find.byTooltip('Ouvir')).first);
+      await tester.pumpAndSettle();
+      await tester.tap(inSheet(find.byTooltip('Ouvir')).first);
+      await tester.pumpAndSettle();
+
+      expect(previewer.played, ['default', 'soft_bell']);
+      expect(inSheet(find.byTooltip('Parar')), findsOneWidget);
     });
   });
 }
