@@ -7,6 +7,8 @@ import 'package:multi_timer/domain/repositories/settings_repository.dart';
 import 'package:multi_timer/presentation/pages/settings/settings_page.dart';
 import 'package:multi_timer/presentation/providers/dependency_providers.dart';
 
+import '../../../domain/fakes/fake_sound_previewer.dart';
+
 // Repositório em memória: guarda o que foi salvo para o teste conferir.
 class _FakeSettingsRepository implements SettingsRepository {
   SettingsEntity current;
@@ -44,7 +46,10 @@ void main() {
 
     repository = _FakeSettingsRepository(settings);
     final container = ProviderContainer(
-      overrides: [settingsRepositoryProvider.overrideWithValue(repository)],
+      overrides: [
+        settingsRepositoryProvider.overrideWithValue(repository),
+        soundPreviewerProvider.overrideWithValue(FakeSoundPreviewer()),
+      ],
     );
     addTearDown(container.dispose);
 

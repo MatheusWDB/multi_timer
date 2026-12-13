@@ -1,3 +1,5 @@
+import 'package:multi_timer/core/constants/notification_constants.dart';
+
 class SoundOption {
   final String id;
   final String label;
@@ -18,5 +20,9 @@ abstract final class AppSounds {
     return all
         .firstWhere((element) => element.id == id, orElse: () => all[0])
         .label;
+  }
+
+  static String assetPathOf(String id) {
+    return "sounds/${NotificationConstants.soundResourcePrefix}$id.mp3";
   }
 }

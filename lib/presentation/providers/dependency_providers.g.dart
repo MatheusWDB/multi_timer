@@ -354,3 +354,44 @@ final class PermissionServiceProvider
 }
 
 String _$permissionServiceHash() => r'dd95ba11f71ab745d27f8c0656f0c045a97a3ecb';
+
+@ProviderFor(soundPreviewer)
+final soundPreviewerProvider = SoundPreviewerProvider._();
+
+final class SoundPreviewerProvider
+    extends $FunctionalProvider<SoundPreviewer, SoundPreviewer, SoundPreviewer>
+    with $Provider<SoundPreviewer> {
+  SoundPreviewerProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'soundPreviewerProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$soundPreviewerHash();
+
+  @$internal
+  @override
+  $ProviderElement<SoundPreviewer> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  SoundPreviewer create(Ref ref) {
+    return soundPreviewer(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(SoundPreviewer value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<SoundPreviewer>(value),
+    );
+  }
+}
+
+String _$soundPreviewerHash() => r'e9ffc842f1fd81e61dc09cea18a579f1fd47c4b4';

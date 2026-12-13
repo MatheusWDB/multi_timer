@@ -1,4 +1,6 @@
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:multi_timer/core/services/audioplayers_sound_previewer.dart';
 import 'package:multi_timer/core/services/local_notification_alarm_scheduler.dart';
 import 'package:multi_timer/core/services/permission_handler_permission_service.dart';
 import 'package:multi_timer/core/services/wakelock_plus_screen_wakelock.dart';
@@ -12,6 +14,7 @@ import 'package:multi_timer/domain/repositories/timer_repository.dart';
 import 'package:multi_timer/domain/services/alarm_scheduler.dart';
 import 'package:multi_timer/domain/services/permission_service.dart';
 import 'package:multi_timer/domain/services/screen_wakelock.dart';
+import 'package:multi_timer/domain/services/sound_previewer.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'dependency_providers.g.dart';
@@ -48,3 +51,14 @@ ScreenWakelock screenWakelock(Ref ref) => WakelockPlusScreenWakelock();
 @Riverpod(keepAlive: true)
 PermissionService permissionService(Ref ref) =>
     PermissionHandlerPermissionService();
+
+@riverpod
+SoundPreviewer soundPreviewer(Ref ref) {
+  final previewer = AudioplayersSoundPreviewer(audioPlayer: AudioPlayer());
+
+  ref.onDispose(() {
+    previewer.dispose();
+  });
+
+  return previewer;
+}

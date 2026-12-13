@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:multi_timer/core/constants/app_sounds.dart';
+import 'package:multi_timer/core/constants/notification_constants.dart';
 
 void main() {
   group('AppSounds.labelOf', () {
@@ -30,5 +31,28 @@ void main() {
 
       expect(ids.toSet().length, ids.length);
     });
+  });
+
+  group('AppSounds.assetPathOf', () {
+    test('monta o caminho do asset a partir do id', () {
+      expect(AppSounds.assetPathOf('soft_bell'), 'sounds/alarm_soft_bell.mp3');
+    });
+
+    test('não inclui o prefixo "assets/" (o AssetSource já o assume)', () {
+      for (final sound in AppSounds.all) {
+        expect(AppSounds.assetPathOf(sound.id), isNot(startsWith('assets/')));
+      }
+    });
+
+    // Os mesmos arquivos servem de som da notificação (res/raw), então o
+    // nome precisa seguir o prefixo usado lá.
+    for (final sound in AppSounds.all) {
+      test('o caminho do som "${sound.id}" usa o prefixo das notificações', () {
+        expect(
+          AppSounds.assetPathOf(sound.id),
+          contains('${NotificationConstants.soundResourcePrefix}${sound.id}'),
+        );
+      });
+    }
   });
 }
