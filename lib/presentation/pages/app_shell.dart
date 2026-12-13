@@ -5,6 +5,7 @@ import 'package:multi_timer/presentation/pages/home/home_page.dart';
 import 'package:multi_timer/presentation/pages/presets/presets_page.dart';
 import 'package:multi_timer/presentation/pages/settings/settings_page.dart';
 import 'package:multi_timer/presentation/providers/active_timers_provider.dart';
+import 'package:multi_timer/presentation/providers/away_finished_timers_provider.dart';
 import 'package:multi_timer/presentation/providers/dependency_providers.dart';
 import 'package:multi_timer/presentation/providers/history_provider.dart';
 import 'package:multi_timer/presentation/providers/usecase_providers.dart';
@@ -51,6 +52,23 @@ class _AppShellState extends ConsumerState<AppShell>
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(awayFinishedTimersProvider, (previous, next) {
+      if (next.isNotEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              next.length == 1
+                  ? "${next.first.name} terminou"
+                  : "${next.length} timers terminaram",
+            ),
+            duration: Duration(seconds: 6),
+          ),
+        );
+
+        ref.read(awayFinishedTimersProvider.notifier).clear();
+      }
+    });
+
     return Scaffold(
       body: ExpiredTimersWatcher(
         child: switch (_selectedIndex) {

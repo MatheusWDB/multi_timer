@@ -116,6 +116,23 @@ void main() {
     );
   }
 
+  // Timer que venceu enquanto o app estava fechado.
+  Future<void> insertExpired(String name) {
+    return repository.insert(
+      TimerEntity(
+        name: name,
+        soundId: 'default',
+        color: 0xFFE4572E,
+        durationSeconds: 600,
+        remainingSeconds: 600,
+        notificationId: 3,
+        createdAt: fixedNow.subtract(const Duration(minutes: 10)),
+        status: TimerStatus.running,
+        endsAt: fixedNow.subtract(const Duration(minutes: 1)),
+      ),
+    );
+  }
+
   group('AppShell - navegação', () {
     testWidgets('abre na Home e troca de aba pela barra inferior', (
       tester,
@@ -257,6 +274,63 @@ void main() {
 
       expect(repository.timers, isEmpty);
       expect(find.text('Antigo'), findsNothing);
+    });
+  });
+
+  group('AppShell - aviso de timers finalizados', () {
+    testWidgets('um timer vencido mostra o nome dele', (tester) async {
+      await insertExpired('Macarrão');
+
+      await pumpShell(tester);
+
+      expect(find.text('Macarrão terminou'), findsOneWidget);
+    });
+
+    testWidgets('vários timers vencidos mostram a quantidade', (tester) async {
+      await insertExpired('Macarrão');
+      await insertExpired('Café');
+
+      await pumpShell(tester);
+
+      expect(find.text('2 timers terminaram'), findsOneWidget);
+    });
+
+    testWidgets('sem timers vencidos não mostra aviso', (tester) async {
+      await insertRunning('Macarrão');
+
+      await pumpShell(tester);
+
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('ao voltar do segundo plano avisa dos que venceram', (
+      tester,
+    ) async {
+      await pumpShell(tester);
+      expect(find.byType(SnackBar), findsNothing);
+
+      await insertExpired('Macarrão');
+      await backgroundAndResume(tester);
+
+      expect(find.text('Macarrão terminou'), findsOneWidget);
+    });
+
+    testWidgets('o aviso é limpo e não se acumula com o próximo', (
+      tester,
+    ) async {
+      await insertExpired('Macarrão');
+      await pumpShell(tester);
+      expect(find.text('Macarrão terminou'), findsOneWidget);
+
+      // Espera o primeiro SnackBar sumir (duração de 6 s).
+      await tester.pump(const Duration(seconds: 7));
+      await tester.pumpAndSettle();
+
+      await insertExpired('Café');
+      await backgroundAndResume(tester);
+
+      expect(find.text('Café terminou'), findsOneWidget);
+      expect(find.text('2 timers terminaram'), findsNothing);
     });
   });
 }

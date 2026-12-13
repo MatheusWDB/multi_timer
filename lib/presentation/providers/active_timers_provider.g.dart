@@ -33,7 +33,7 @@ final class ActiveTimersProvider
   ActiveTimers create() => ActiveTimers();
 }
 
-String _$activeTimersHash() => r'978331c653894624921957df38127cc3796e3bba';
+String _$activeTimersHash() => r'fb18ed772a39ae018f9f176a345e4fcb49376337';
 
 abstract class _$ActiveTimers extends $AsyncNotifier<List<TimerEntity>> {
   FutureOr<List<TimerEntity>> build();

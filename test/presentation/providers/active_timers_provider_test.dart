@@ -7,6 +7,7 @@ import 'package:multi_timer/domain/exceptions/timer_exceptions.dart';
 import 'package:multi_timer/presentation/providers/active_timers_provider.dart';
 import 'package:multi_timer/presentation/providers/dependency_providers.dart';
 import 'package:multi_timer/presentation/providers/history_provider.dart';
+import 'package:multi_timer/presentation/providers/away_finished_timers_provider.dart';
 
 import '../../domain/fakes/fake_alarm_scheduler.dart';
 import '../../domain/fakes/fake_timer_repository.dart';
@@ -98,6 +99,36 @@ void main() {
       final active = await loadActive();
 
       expect(active, isEmpty);
+    });
+
+    test('reporta os timers finalizados na reconciliação', () async {
+      final expired = await insertTimer(
+        status: TimerStatus.running,
+        notificationId: 1,
+        endsIn: const Duration(minutes: -5),
+      );
+      await insertTimer(
+        status: TimerStatus.running,
+        notificationId: 2,
+        endsIn: const Duration(minutes: 10),
+      );
+
+      await loadActive();
+
+      final reported = container.read(awayFinishedTimersProvider);
+      expect(reported.map((timer) => timer.id), [expired.id]);
+    });
+
+    test('sem timers vencidos não reporta nada', () async {
+      await insertTimer(
+        status: TimerStatus.running,
+        notificationId: 1,
+        endsIn: const Duration(minutes: 10),
+      );
+
+      await loadActive();
+
+      expect(container.read(awayFinishedTimersProvider), isEmpty);
     });
   });
 

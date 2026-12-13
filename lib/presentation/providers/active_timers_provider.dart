@@ -1,4 +1,5 @@
 import 'package:multi_timer/domain/entities/timer.dart';
+import 'package:multi_timer/presentation/providers/away_finished_timers_provider.dart';
 import 'package:multi_timer/presentation/providers/dependency_providers.dart';
 import 'package:multi_timer/presentation/providers/history_provider.dart';
 import 'package:multi_timer/presentation/providers/usecase_providers.dart';
@@ -10,7 +11,11 @@ part 'active_timers_provider.g.dart';
 class ActiveTimers extends _$ActiveTimers {
   @override
   Future<List<TimerEntity>> build() async {
-    await ref.read(reconcileTimersProvider)();
+    final finishedTimers = await ref.read(reconcileTimersProvider)();
+
+    if (finishedTimers.isNotEmpty) {
+      ref.read(awayFinishedTimersProvider.notifier).report(finishedTimers);
+    }
 
     return ref.read(timerRepositoryProvider).getActiveTimers();
   }
@@ -71,7 +76,7 @@ class ActiveTimers extends _$ActiveTimers {
     state = AsyncData(
       await ref.read(timerRepositoryProvider).getActiveTimers(),
     );
-    
+
     ref.invalidate(historyProvider);
   }
 }
