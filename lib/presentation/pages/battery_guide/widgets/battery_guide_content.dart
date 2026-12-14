@@ -40,6 +40,7 @@ class _BatteryGuideContentState extends ConsumerState<BatteryGuideContent>
     return ref
         .watch(permissionsStatusProvider)
         .when(
+          skipLoadingOnReload: true,
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (error, stackTrace) => const Center(
             child: Text('Não foi possível carregar os status das permissões.'),
@@ -53,13 +54,13 @@ class _BatteryGuideContentState extends ConsumerState<BatteryGuideContent>
             ),
             children: [
               Text("Permissões", style: Theme.of(context).textTheme.titleLarge),
-              __buildPermissionTile(
+              _buildPermissionTile(
                 title: "Notificações",
                 subtitle: "Necessária para o alarme aparecer e tocar",
                 granted: data.notifications,
                 onTap: _requestNotifications,
               ),
-              __buildPermissionTile(
+              _buildPermissionTile(
                 title: "Alarmes e lembretes",
                 subtitle: "Faz o alarme tocar no segundo exato",
                 granted: data.exactAlarms,
@@ -68,7 +69,7 @@ class _BatteryGuideContentState extends ConsumerState<BatteryGuideContent>
                       ref.read(permissionServiceProvider).requestExactAlarms(),
                 ),
               ),
-              __buildPermissionTile(
+              _buildPermissionTile(
                 title: "Bateria sem restrições",
                 subtitle: "Evita que o sistema feche o app e silencie o alarme",
                 granted: data.batteryUnrestricted,
@@ -153,7 +154,7 @@ class _BatteryGuideContentState extends ConsumerState<BatteryGuideContent>
         );
   }
 
-  Widget __buildPermissionTile({
+  Widget _buildPermissionTile({
     required String title,
     required String subtitle,
     required bool granted,
@@ -164,7 +165,9 @@ class _BatteryGuideContentState extends ConsumerState<BatteryGuideContent>
       subtitle: Text(subtitle),
       trailing: Icon(
         granted ? Icons.check_circle : Icons.warning_amber,
-        color: granted ? Colors.green : Colors.amber,
+        color: granted
+            ? Theme.of(context).colorScheme.primary
+            : Theme.of(context).colorScheme.error,
       ),
 
       onTap: onTap,

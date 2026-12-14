@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,10 +7,13 @@ import 'package:multi_timer/domain/entities/timer.dart';
 import 'package:multi_timer/domain/entities/timer_status.dart';
 import 'package:multi_timer/domain/repositories/settings_repository.dart';
 import 'package:multi_timer/domain/services/screen_wakelock.dart';
+import 'package:multi_timer/presentation/pages/alarm/alarm_ringing_page.dart';
 import 'package:multi_timer/presentation/pages/app_shell.dart';
+import 'package:multi_timer/presentation/providers/alarm_request_provider.dart';
 import 'package:multi_timer/presentation/providers/dependency_providers.dart';
 
 import '../../domain/fakes/fake_alarm_scheduler.dart';
+import '../../domain/fakes/fake_device_lock_service.dart';
 import '../../domain/fakes/fake_permission_service.dart';
 import '../../domain/fakes/fake_timer_repository.dart';
 
@@ -35,28 +39,52 @@ void main() {
 
   late FakeTimerRepository repository;
   late FakePermissionService permissions;
+  late FakeAlarmScheduler scheduler;
+  late FakeDeviceLockService deviceLock;
+  late ProviderContainer container;
+  late int closeAppCalls;
 
   setUp(() {
     repository = FakeTimerRepository();
     permissions = FakePermissionService();
+    scheduler = FakeAlarmScheduler();
+    deviceLock = FakeDeviceLockService();
+    closeAppCalls = 0;
+
+    // Intercepta o SystemNavigator.pop, que fecharia o app de verdade.
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'SystemNavigator.pop') closeAppCalls++;
+      return null;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
   });
 
-  Future<void> pumpShell(WidgetTester tester) async {
+  Future<void> pumpShell(WidgetTester tester, {int? alarmTimerId}) async {
     tester.view.physicalSize = const Size(800, 1400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
-    final container = ProviderContainer(
+    container = ProviderContainer(
       overrides: [
         timerRepositoryProvider.overrideWithValue(repository),
-        alarmSchedulerProvider.overrideWithValue(FakeAlarmScheduler()),
+        alarmSchedulerProvider.overrideWithValue(scheduler),
         clockProvider.overrideWithValue(() => fixedNow),
         screenWakelockProvider.overrideWithValue(_FakeScreenWakelock()),
         settingsRepositoryProvider.overrideWithValue(_FakeSettingsRepository()),
         permissionServiceProvider.overrideWithValue(permissions),
+        deviceLockServiceProvider.overrideWithValue(deviceLock),
       ],
     );
     addTearDown(container.dispose);
+
+    // Como o app aberto pela tela cheia: o pedido existe antes da tela.
+    if (alarmTimerId != null) {
+      container.read(alarmRequestProvider.notifier).show(alarmTimerId);
+    }
 
     await tester.pumpWidget(
       UncontrolledProviderScope(
@@ -117,7 +145,7 @@ void main() {
   }
 
   // Timer que venceu enquanto o app estava fechado.
-  Future<void> insertExpired(String name) {
+  Future<TimerEntity> insertExpired(String name) {
     return repository.insert(
       TimerEntity(
         name: name,
@@ -328,6 +356,121 @@ void main() {
 
       await insertExpired('Café');
       await backgroundAndResume(tester);
+
+      expect(find.text('Café terminou'), findsOneWidget);
+      expect(find.text('2 timers terminaram'), findsNothing);
+    });
+  });
+
+  group('AppShell - tela de alarme', () {
+    testWidgets('um pedido de alarme abre a tela do timer', (tester) async {
+      final timer = await insertExpired('Macarrão');
+      await pumpShell(tester);
+      expect(find.byType(AlarmRingingPage), findsNothing);
+
+      container.read(alarmRequestProvider.notifier).show(timer.id!);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AlarmRingingPage), findsOneWidget);
+      expect(find.text('O tempo acabou'), findsOneWidget);
+    });
+
+    testWidgets('pedido que já existia ao abrir também abre a tela', (
+      tester,
+    ) async {
+      final timer = await insertExpired('Macarrão');
+
+      await pumpShell(tester, alarmTimerId: timer.id);
+
+      expect(find.byType(AlarmRingingPage), findsOneWidget);
+    });
+
+    testWidgets('com o aparelho bloqueado, Parar fecha o app', (tester) async {
+      deviceLock.locked = true;
+      final timer = await insertExpired('Macarrão');
+      await pumpShell(tester, alarmTimerId: timer.id);
+
+      await tester.tap(find.text('Parar'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AlarmRingingPage), findsNothing);
+      expect(closeAppCalls, 1);
+      expect(container.read(alarmRequestProvider), isNull);
+    });
+
+    testWidgets('com o aparelho bloqueado, +1 min fecha o app', (tester) async {
+      deviceLock.locked = true;
+      final timer = await insertExpired('Macarrão');
+      await pumpShell(tester, alarmTimerId: timer.id);
+
+      await tester.tap(find.text('+1 min'));
+      await tester.pumpAndSettle();
+
+      expect(closeAppCalls, 1);
+    });
+
+    testWidgets('com o aparelho bloqueado, voltar fecha o app', (tester) async {
+      deviceLock.locked = true;
+      final timer = await insertExpired('Macarrão');
+      await pumpShell(tester, alarmTimerId: timer.id);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(closeAppCalls, 1);
+      expect(scheduler.cancelled, [timer.notificationId]);
+    });
+
+    testWidgets('com o aparelho desbloqueado, o app continua aberto', (
+      tester,
+    ) async {
+      deviceLock.locked = false;
+      final timer = await insertExpired('Macarrão');
+      await pumpShell(tester, alarmTimerId: timer.id);
+
+      await tester.tap(find.text('Parar'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AlarmRingingPage), findsNothing);
+      expect(find.text('Novo timer'), findsOneWidget);
+      expect(closeAppCalls, 0);
+    });
+
+    testWidgets('o aviso ignora o timer que está na tela de alarme', (
+      tester,
+    ) async {
+      final ringing = await insertExpired('Macarrão');
+
+      await pumpShell(tester, alarmTimerId: ringing.id);
+
+      expect(find.byType(AlarmRingingPage), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('outros timers vencidos continuam sendo avisados', (
+      tester,
+    ) async {
+      final ringing = await insertExpired('Macarrão');
+      await insertExpired('Café');
+
+      await pumpShell(tester, alarmTimerId: ringing.id);
+
+      expect(find.text('Café terminou'), findsOneWidget);
+      expect(find.text('Macarrão terminou'), findsNothing);
+    });
+
+    testWidgets('a lista de avisos é limpa mesmo quando tudo é ignorado', (
+      tester,
+    ) async {
+      final ringing = await insertExpired('Macarrão');
+      await pumpShell(tester, alarmTimerId: ringing.id);
+
+      await tester.tap(find.text('Parar'));
+      await tester.pumpAndSettle();
+      await insertExpired('Café');
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
 
       expect(find.text('Café terminou'), findsOneWidget);
       expect(find.text('2 timers terminaram'), findsNothing);

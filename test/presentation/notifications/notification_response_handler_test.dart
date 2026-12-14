@@ -6,6 +6,7 @@ import 'package:multi_timer/domain/entities/timer.dart';
 import 'package:multi_timer/domain/entities/timer_status.dart';
 import 'package:multi_timer/presentation/notifications/notification_response_handler.dart';
 import 'package:multi_timer/presentation/providers/active_timers_provider.dart';
+import 'package:multi_timer/presentation/providers/alarm_request_provider.dart';
 import 'package:multi_timer/presentation/providers/dependency_providers.dart';
 
 import '../../domain/fakes/fake_alarm_scheduler.dart';
@@ -72,6 +73,20 @@ void main() {
       expect(saved!.status, TimerStatus.finished);
       expect(saved.finishedAt, timer.endsAt);
     });
+
+    test('não pede a tela de alarme', () async {
+      final timer = await insertRunning(const Duration(seconds: -10));
+
+      await handleNotificationResponse(
+        container,
+        response(
+          actionId: NotificationConstants.actionStopId,
+          payload: timer.id.toString(),
+        ),
+      );
+
+      expect(container.read(alarmRequestProvider), isNull);
+    });
   });
 
   group('handleNotificationResponse - +1 min', () {
@@ -111,6 +126,20 @@ void main() {
         after.single.endsAt,
         timer.endsAt!.add(const Duration(seconds: 60)),
       );
+    });
+
+    test('não pede a tela de alarme', () async {
+      final timer = await insertRunning(const Duration(seconds: -10));
+
+      await handleNotificationResponse(
+        container,
+        response(
+          actionId: NotificationConstants.actionStopId,
+          payload: timer.id.toString(),
+        ),
+      );
+
+      expect(container.read(alarmRequestProvider), isNull);
     });
   });
 
@@ -155,6 +184,40 @@ void main() {
         ),
         completes,
       );
+    });
+
+    test(
+      'toque no corpo da notificação não altera nada e pede a tela',
+      () async {
+        final timer = await insertRunning(const Duration(seconds: -10));
+
+        await handleNotificationResponse(
+          container,
+          response(payload: timer.id.toString()),
+        );
+
+        final saved = await repository.getById(timer.id!);
+        expect(saved!.status, TimerStatus.running);
+        expect(container.read(alarmRequestProvider), timer.id);
+      },
+    );
+
+    test('payload nulo, vazio ou inválido é ignorado', () async {
+      final timer = await insertRunning(const Duration(seconds: -10));
+
+      for (final payload in [null, '', 'abc']) {
+        await handleNotificationResponse(
+          container,
+          response(
+            actionId: NotificationConstants.actionStopId,
+            payload: payload,
+          ),
+        );
+      }
+
+      final saved = await repository.getById(timer.id!);
+      expect(saved!.status, TimerStatus.running);
+      expect(container.read(alarmRequestProvider), isNull);
     });
   });
 }

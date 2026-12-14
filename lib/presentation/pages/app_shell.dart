@@ -1,10 +1,13 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:multi_timer/presentation/pages/alarm/alarm_ringing_page.dart';
 import 'package:multi_timer/presentation/pages/history/history_page.dart';
 import 'package:multi_timer/presentation/pages/home/home_page.dart';
 import 'package:multi_timer/presentation/pages/presets/presets_page.dart';
 import 'package:multi_timer/presentation/pages/settings/settings_page.dart';
 import 'package:multi_timer/presentation/providers/active_timers_provider.dart';
+import 'package:multi_timer/presentation/providers/alarm_request_provider.dart';
 import 'package:multi_timer/presentation/providers/away_finished_timers_provider.dart';
 import 'package:multi_timer/presentation/providers/dependency_providers.dart';
 import 'package:multi_timer/presentation/providers/history_provider.dart';
@@ -23,6 +26,7 @@ class _AppShellState extends ConsumerState<AppShell>
     with WidgetsBindingObserver {
   int _selectedIndex = 0;
   bool _permissionsChecked = false;
+  bool _alarmOpen = false;
 
   @override
   void initState() {
@@ -33,6 +37,36 @@ class _AppShellState extends ConsumerState<AppShell>
       if (!_permissionsChecked) _checkPermissions();
       await _cleanupHistory();
     });
+
+    ref.listenManual(alarmRequestProvider, (previous, next) {
+      if (next != null && !_alarmOpen) {
+        _alarmOpen = true;
+
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+
+          Navigator.of(context)
+              .push(
+                MaterialPageRoute(
+                  fullscreenDialog: true,
+                  builder: (context) => AlarmRingingPage(timerId: next),
+                ),
+              )
+              .then((_) async {
+                if (!mounted) return;
+
+                _alarmOpen = false;
+                ref.read(alarmRequestProvider.notifier).clear();
+
+                final deviceLock = ref.read(deviceLockServiceProvider);
+
+                if (await deviceLock.isDeviceLocked()) {
+                  await SystemNavigator.pop();
+                }
+              });
+        });
+      }
+    }, fireImmediately: true);
   }
 
   @override
@@ -53,20 +87,25 @@ class _AppShellState extends ConsumerState<AppShell>
   @override
   Widget build(BuildContext context) {
     ref.listen(awayFinishedTimersProvider, (previous, next) {
-      if (next.isNotEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              next.length == 1
-                  ? "${next.first.name} terminou"
-                  : "${next.length} timers terminaram",
-            ),
-            duration: Duration(seconds: 6),
-          ),
-        );
+      if (next.isEmpty) return;
 
-        ref.read(awayFinishedTimersProvider.notifier).clear();
-      }
+      final ringingId = ref.read(alarmRequestProvider);
+      final toNotify = next.where((timer) => timer.id != ringingId).toList();
+
+      ref.read(awayFinishedTimersProvider.notifier).clear();
+
+      if (toNotify.isEmpty) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            toNotify.length == 1
+                ? "${toNotify.first.name} terminou"
+                : "${toNotify.length} timers terminaram",
+          ),
+          duration: const Duration(seconds: 6),
+        ),
+      );
     });
 
     return Scaffold(

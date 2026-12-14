@@ -68,6 +68,7 @@ class LocalNotificationAlarmScheduler implements AlarmScheduler {
           cancelNotification: true,
         ),
       ],
+      fullScreenIntent: true,
     );
 
     Future<void> schedule(AndroidScheduleMode mode) {

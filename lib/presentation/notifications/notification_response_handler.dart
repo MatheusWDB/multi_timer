@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:multi_timer/core/constants/notification_constants.dart';
 import 'package:multi_timer/core/services/notification_setup.dart';
 import 'package:multi_timer/presentation/providers/active_timers_provider.dart';
+import 'package:multi_timer/presentation/providers/alarm_request_provider.dart';
 import 'package:multi_timer/presentation/providers/history_provider.dart';
 import 'package:multi_timer/presentation/providers/usecase_providers.dart';
 
@@ -23,7 +24,7 @@ Future<void> handleNotificationResponse(
       case NotificationConstants.actionAddMinuteId:
         await providerContainer.read(addMinuteProvider)(timerId: timerId);
       default:
-        break;
+        providerContainer.read(alarmRequestProvider.notifier).show(timerId);
     }
   } catch (_) {
     // Sem tela para mostrar o erro (ex.: limite de timers no +1 min).
