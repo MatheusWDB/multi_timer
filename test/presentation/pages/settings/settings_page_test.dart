@@ -4,9 +4,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:multi_timer/domain/entities/app_theme_mode.dart';
 import 'package:multi_timer/domain/entities/settings_entity.dart';
 import 'package:multi_timer/domain/repositories/settings_repository.dart';
+import 'package:multi_timer/presentation/pages/battery_guide/battery_guide_page.dart';
 import 'package:multi_timer/presentation/pages/settings/settings_page.dart';
 import 'package:multi_timer/presentation/providers/dependency_providers.dart';
 
+import '../../../domain/fakes/fake_permission_service.dart';
 import '../../../domain/fakes/fake_sound_previewer.dart';
 
 // Repositório em memória: guarda o que foi salvo para o teste conferir.
@@ -49,6 +51,7 @@ void main() {
       overrides: [
         settingsRepositoryProvider.overrideWithValue(repository),
         soundPreviewerProvider.overrideWithValue(FakeSoundPreviewer()),
+        permissionServiceProvider.overrideWithValue(FakePermissionService()),
       ],
     );
     addTearDown(container.dispose);
@@ -199,6 +202,29 @@ void main() {
       expect(repository.current.keepScreenOn, isTrue);
       expect(repository.current.historyRetentionDays, 30);
       expect(repository.current.vibrate, isTrue);
+    });
+  });
+
+  group('SettingsPage - alarmes e bateria', () {
+    testWidgets('mostra a linha que leva à tela de orientação', (tester) async {
+      await pumpPage(tester);
+
+      expect(find.text('Alarmes e bateria'), findsOneWidget);
+      expect(
+        find.text('Garanta que o alarme toque com o app fechado'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('tocar na linha abre a tela de orientação de bateria', (
+      tester,
+    ) async {
+      await pumpPage(tester);
+
+      await tester.tap(find.text('Alarmes e bateria'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(BatteryGuidePage), findsOneWidget);
     });
   });
 }

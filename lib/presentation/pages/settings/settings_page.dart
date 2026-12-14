@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:multi_timer/domain/entities/app_theme_mode.dart';
 import 'package:multi_timer/domain/entities/settings_entity.dart';
+import 'package:multi_timer/presentation/pages/battery_guide/battery_guide_page.dart';
 import 'package:multi_timer/presentation/providers/settings_provider.dart';
 import 'package:multi_timer/presentation/widgets/sound_tile.dart';
 
@@ -89,6 +90,21 @@ class SettingsPage extends ConsumerWidget {
                         settings.copyWith(historyRetentionDays: value),
                       ),
                     ),
+                  ),
+                  ListTile(
+                    title: Text("Alarmes e bateria"),
+                    subtitle: Text(
+                      "Garanta que o alarme toque com o app fechado",
+                    ),
+                    leading: Icon(Icons.battery_alert),
+                    trailing: Icon(Icons.keyboard_arrow_right),
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (context) => BatteryGuidePage(),
+                        ),
+                      );
+                    },
                   ),
                 ],
               );
