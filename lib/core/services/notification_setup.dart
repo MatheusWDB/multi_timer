@@ -6,7 +6,13 @@ import 'package:timezone/timezone.dart' as tz;
 Future<void> configureLocalTimezone() async {
   initializeTimeZones();
   final localTimezone = await FlutterTimezone.getLocalTimezone();
-  tz.setLocalLocation(tz.getLocation(localTimezone.identifier));
+  
+  try {
+    tz.setLocalLocation(tz.getLocation(localTimezone.identifier));
+  } catch (_) {
+    // Fuso desconhecido (ex.: "GMT"): usa UTC, que tem o mesmo deslocamento.
+    tz.setLocalLocation(tz.UTC);
+  }
 }
 
 Future<void> initializeNotifications({
@@ -15,7 +21,7 @@ Future<void> initializeNotifications({
   onBackgroundResponse,
 }) async {
   const settings = InitializationSettings(
-    android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+    android: AndroidInitializationSettings('ic_stat_timer'),
   );
 
   await FlutterLocalNotificationsPlugin().initialize(

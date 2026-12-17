@@ -69,6 +69,7 @@ class LocalNotificationAlarmScheduler implements AlarmScheduler {
         ),
       ],
       fullScreenIntent: true,
+      color: Color(0xFF0E7C86)
     );
 
     Future<void> schedule(AndroidScheduleMode mode) {
