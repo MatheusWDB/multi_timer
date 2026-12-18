@@ -225,7 +225,7 @@ final class AlarmSchedulerProvider
   }
 }
 
-String _$alarmSchedulerHash() => r'a766fa9829e0209b287ec14fb1c060147a2ecdf0';
+String _$alarmSchedulerHash() => r'6ff5405470a8314a88b7be63da2e9cbc55904be0';
 
 @ProviderFor(clock)
 final clockProvider = ClockProvider._();
@@ -394,7 +394,7 @@ final class SoundPreviewerProvider
   }
 }
 
-String _$soundPreviewerHash() => r'e9ffc842f1fd81e61dc09cea18a579f1fd47c4b4';
+String _$soundPreviewerHash() => r'0d3ee896edbd50928282443b3d13a47ccbd86fec';
 
 @ProviderFor(deviceLockService)
 final deviceLockServiceProvider = DeviceLockServiceProvider._();

@@ -3,10 +3,12 @@ import 'dart:typed_data';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:multi_timer/core/constants/app_limits.dart';
+import 'package:multi_timer/core/constants/app_sounds.dart';
 import 'package:multi_timer/core/constants/notification_constants.dart';
 import 'package:multi_timer/domain/entities/timer.dart';
 import 'package:multi_timer/domain/repositories/settings_repository.dart';
 import 'package:multi_timer/domain/services/alarm_scheduler.dart';
+import 'package:multi_timer/domain/services/system_sound_service.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 class LocalNotificationAlarmScheduler implements AlarmScheduler {
@@ -16,10 +18,12 @@ class LocalNotificationAlarmScheduler implements AlarmScheduler {
 
   final FlutterLocalNotificationsPlugin plugin;
   final SettingsRepository settingsRepository;
+  final SystemSoundService systemSoundService;
 
   LocalNotificationAlarmScheduler({
     required this.plugin,
     required this.settingsRepository,
+    required this.systemSoundService,
   });
 
   @override
@@ -35,8 +39,14 @@ class LocalNotificationAlarmScheduler implements AlarmScheduler {
     final settings = await settingsRepository.getSettings();
     final vibrate = settings.vibrate;
 
+    final isSystem = AppSounds.isSystem(timer.soundId);
+    final isAvailable =
+        !isSystem || await systemSoundService.isAvailable(timer.soundId);
+    final effectiveSound = isAvailable ? timer.soundId : 'default';
+    final useSystemSound = AppSounds.isSystem(effectiveSound);
+
     final channelId =
-        '${NotificationConstants.channelIdPrefix}_${timer.soundId}_'
+        '${NotificationConstants.channelIdPrefix}_${AppSounds.channelKeyOf(effectiveSound)}_'
         '${vibrate ? 'vibrate' : 'silent'}';
 
     final details = AndroidNotificationDetails(
@@ -46,9 +56,11 @@ class LocalNotificationAlarmScheduler implements AlarmScheduler {
       importance: Importance.max,
       priority: Priority.high,
       category: AndroidNotificationCategory.alarm,
-      sound: RawResourceAndroidNotificationSound(
-        '${NotificationConstants.soundResourcePrefix}${timer.soundId}',
-      ),
+      sound: useSystemSound
+          ? UriAndroidNotificationSound(AppSounds.uriOf(effectiveSound))
+          : RawResourceAndroidNotificationSound(
+              '${NotificationConstants.soundResourcePrefix}$effectiveSound',
+            ),
       enableVibration: vibrate,
       audioAttributesUsage: AudioAttributesUsage.alarm,
       additionalFlags: Int32List.fromList(<int>[_insistentFlag]),
@@ -69,7 +81,7 @@ class LocalNotificationAlarmScheduler implements AlarmScheduler {
         ),
       ],
       fullScreenIntent: true,
-      color: Color(0xFF0E7C86)
+      color: Color(0xFF0E7C86),
     );
 
     Future<void> schedule(AndroidScheduleMode mode) {

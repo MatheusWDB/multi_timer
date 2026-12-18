@@ -3,8 +3,10 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:multi_timer/core/services/audioplayers_sound_previewer.dart';
 import 'package:multi_timer/core/services/local_notification_alarm_scheduler.dart';
 import 'package:multi_timer/core/services/method_channel_device_lock_service.dart';
+import 'package:multi_timer/core/services/method_channel_system_sound_previewer.dart';
 import 'package:multi_timer/core/services/method_channel_system_sound_service.dart';
 import 'package:multi_timer/core/services/permission_handler_permission_service.dart';
+import 'package:multi_timer/core/services/routing_sound_previewer.dart';
 import 'package:multi_timer/core/services/wakelock_plus_screen_wakelock.dart';
 import 'package:multi_timer/data/database/app_database.dart';
 import 'package:multi_timer/data/repositories/sqlite_preset_repository.dart';
@@ -44,6 +46,7 @@ SettingsRepository settingsRepository(Ref ref) =>
 AlarmScheduler alarmScheduler(Ref ref) => LocalNotificationAlarmScheduler(
   plugin: FlutterLocalNotificationsPlugin(),
   settingsRepository: ref.watch(settingsRepositoryProvider),
+  systemSoundService: ref.watch(systemSoundServiceProvider),
 );
 
 @Riverpod(keepAlive: true)
@@ -58,7 +61,10 @@ PermissionService permissionService(Ref ref) =>
 
 @riverpod
 SoundPreviewer soundPreviewer(Ref ref) {
-  final previewer = AudioplayersSoundPreviewer(audioPlayer: AudioPlayer());
+  final previewer = RoutingSoundPreviewer(
+    assetPreviewer: AudioplayersSoundPreviewer(audioPlayer: AudioPlayer()),
+    systemPreviewer: MethodChannelSystemSoundPreviewer(),
+  );
 
   ref.onDispose(() {
     previewer.dispose();
