@@ -16,13 +16,42 @@ abstract final class AppSounds {
     SoundOption(id: 'cuckoo', label: 'Cuco'),
   ];
 
-  static String labelOf(String id) {
-    return all
-        .firstWhere((element) => element.id == id, orElse: () => all[0])
-        .label;
+  static const String systemPrefix = 'system:';
+
+  static bool isSystem(String id) {
+    return id.startsWith(systemPrefix);
+  }
+
+  static String systemIdOf(String uri) {
+    return "$systemPrefix$uri";
+  }
+
+  static String uriOf(String id) {
+    final prefixLength = systemPrefix.length;
+    return id.substring(prefixLength);
+  }
+
+  static String channelKeyOf(String id) {
+    return isSystem(id) ? 'sys${_hash(id)}' : id;
+  }
+
+  static String labelOf(String id, {List<SoundOption> extra = const []}) {
+    return [
+      ...all,
+      ...extra,
+    ].firstWhere((option) => option.id == id, orElse: () => all.first).label;
   }
 
   static String assetPathOf(String id) {
     return "sounds/${NotificationConstants.soundResourcePrefix}$id.mp3";
+  }
+
+  static String _hash(String text) {
+    var hash = 0x811C9DC5;
+    for (final unit in text.codeUnits) {
+      hash ^= unit;
+      hash = (hash * 0x01000193) & 0xFFFFFFFF;
+    }
+    return hash.toRadixString(16);
   }
 }
