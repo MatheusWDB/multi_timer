@@ -11,6 +11,7 @@ import 'package:multi_timer/presentation/providers/alarm_request_provider.dart';
 import 'package:multi_timer/presentation/providers/away_finished_timers_provider.dart';
 import 'package:multi_timer/presentation/providers/dependency_providers.dart';
 import 'package:multi_timer/presentation/providers/history_provider.dart';
+import 'package:multi_timer/presentation/providers/sound_catalog_provider.dart';
 import 'package:multi_timer/presentation/providers/usecase_providers.dart';
 import 'package:multi_timer/presentation/widgets/expired_timers_watcher.dart';
 import 'package:multi_timer/presentation/widgets/permission_denied_dialog.dart';
@@ -31,6 +32,9 @@ class _AppShellState extends ConsumerState<AppShell>
   @override
   void initState() {
     super.initState();
+
+    ref.read(soundCatalogProvider);
+    
     WidgetsBinding.instance.addObserver(this);
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {

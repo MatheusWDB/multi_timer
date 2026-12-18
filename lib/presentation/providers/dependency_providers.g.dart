@@ -442,3 +442,51 @@ final class DeviceLockServiceProvider
 }
 
 String _$deviceLockServiceHash() => r'8752b195990e62bf3fe1bc9948077cacbdff177c';
+
+@ProviderFor(systemSoundService)
+final systemSoundServiceProvider = SystemSoundServiceProvider._();
+
+final class SystemSoundServiceProvider
+    extends
+        $FunctionalProvider<
+          SystemSoundService,
+          SystemSoundService,
+          SystemSoundService
+        >
+    with $Provider<SystemSoundService> {
+  SystemSoundServiceProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'systemSoundServiceProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$systemSoundServiceHash();
+
+  @$internal
+  @override
+  $ProviderElement<SystemSoundService> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  SystemSoundService create(Ref ref) {
+    return systemSoundService(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(SystemSoundService value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<SystemSoundService>(value),
+    );
+  }
+}
+
+String _$systemSoundServiceHash() =>
+    r'e90660fb01490e1d2dc30adde906a1b52782900a';

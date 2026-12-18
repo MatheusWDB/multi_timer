@@ -3,6 +3,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:multi_timer/core/services/audioplayers_sound_previewer.dart';
 import 'package:multi_timer/core/services/local_notification_alarm_scheduler.dart';
 import 'package:multi_timer/core/services/method_channel_device_lock_service.dart';
+import 'package:multi_timer/core/services/method_channel_system_sound_service.dart';
 import 'package:multi_timer/core/services/permission_handler_permission_service.dart';
 import 'package:multi_timer/core/services/wakelock_plus_screen_wakelock.dart';
 import 'package:multi_timer/data/database/app_database.dart';
@@ -17,6 +18,7 @@ import 'package:multi_timer/domain/services/device_lock_service.dart';
 import 'package:multi_timer/domain/services/permission_service.dart';
 import 'package:multi_timer/domain/services/screen_wakelock.dart';
 import 'package:multi_timer/domain/services/sound_previewer.dart';
+import 'package:multi_timer/domain/services/system_sound_service.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'dependency_providers.g.dart';
@@ -68,3 +70,7 @@ SoundPreviewer soundPreviewer(Ref ref) {
 @Riverpod(keepAlive: true)
 DeviceLockService deviceLockService(Ref ref) =>
     MethodChannelDeviceLockService();
+
+@Riverpod(keepAlive: true)
+SystemSoundService systemSoundService(Ref ref) =>
+    MethodChannelSystemSoundService();
