@@ -14,11 +14,9 @@ class AudioplayersSoundPreviewer implements SoundPreviewer {
 
   @override
   Future<void> play(String soundId) async {
-    final path = AppSounds.assetPathOf(soundId);
-
     try {
       await _audioPlayer.stop();
-      await _audioPlayer.play(AssetSource(path));
+      await _audioPlayer.play(AssetSource(AppSounds.assetPathOf(soundId)));
     } catch (_) {
       // falha na pré-escuta não pode quebrar a tela.
     }

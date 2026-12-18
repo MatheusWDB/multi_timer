@@ -6,21 +6,37 @@ import 'package:multi_timer/presentation/providers/dependency_providers.dart';
 import 'package:multi_timer/presentation/widgets/sound_tile.dart';
 
 import '../../domain/fakes/fake_sound_previewer.dart';
+import '../../domain/fakes/fake_system_sound_service.dart';
 
 void main() {
+  final ringtone = SoundOption(
+    id: AppSounds.systemIdOf('content://media/internal/audio/media/42'),
+    label: 'Toque clássico',
+  );
+
   late List<String> changes;
   late FakeSoundPreviewer previewer;
+  late FakeSystemSoundService systemSounds;
 
   setUp(() {
     changes = [];
     previewer = FakeSoundPreviewer();
+    systemSounds = FakeSystemSoundService();
     addTearDown(previewer.dispose);
   });
 
-  Future<void> pumpTile(WidgetTester tester, {required String soundId}) {
-    return tester.pumpWidget(
+  Future<void> pumpTile(WidgetTester tester, {required String soundId}) async {
+    // Tela alta, para o sheet mostrar a lista inteira sem rolar.
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
       ProviderScope(
-        overrides: [soundPreviewerProvider.overrideWithValue(previewer)],
+        overrides: [
+          soundPreviewerProvider.overrideWithValue(previewer),
+          systemSoundServiceProvider.overrideWithValue(systemSounds),
+        ],
         child: MaterialApp(
           home: Scaffold(
             body: SoundTile(soundId: soundId, onChanged: changes.add),
@@ -28,6 +44,8 @@ void main() {
         ),
       ),
     );
+    // Deixa o catálogo de sons carregar.
+    await tester.pumpAndSettle();
   }
 
   Future<void> openSheet(WidgetTester tester) async {
@@ -141,7 +159,10 @@ void main() {
 
       expect(previewer.stopCalls, 1);
       expect(inSheet(find.byTooltip('Parar')), findsNothing);
-      expect(inSheet(find.byTooltip('Ouvir')), findsNWidgets(5));
+      expect(
+        inSheet(find.byTooltip('Ouvir')),
+        findsNWidgets(AppSounds.all.length),
+      );
     });
 
     testWidgets('quando o som termina sozinho o botão volta a "Ouvir"', (
@@ -172,6 +193,91 @@ void main() {
 
       expect(previewer.played, ['default', 'soft_bell']);
       expect(inSheet(find.byTooltip('Parar')), findsOneWidget);
+    });
+  });
+
+  group('SoundTile - sons do sistema', () {
+    testWidgets('mostra o nome do som do sistema escolhido', (tester) async {
+      systemSounds.sounds = [ringtone];
+
+      await pumpTile(tester, soundId: ringtone.id);
+
+      expect(find.text('Toque clássico'), findsOneWidget);
+    });
+
+    testWidgets('som do sistema que sumiu mostra o nome do primeiro som', (
+      tester,
+    ) async {
+      await pumpTile(tester, soundId: ringtone.id);
+
+      expect(find.text(AppSounds.all.first.label), findsOneWidget);
+    });
+
+    testWidgets('sem sons do sistema o sheet não mostra a seção', (
+      tester,
+    ) async {
+      await pumpTile(tester, soundId: 'default');
+
+      await openSheet(tester);
+
+      expect(inSheet(find.text('Sons do sistema')), findsNothing);
+    });
+
+    testWidgets('com sons do sistema o sheet mostra a seção e os sons', (
+      tester,
+    ) async {
+      systemSounds.sounds = [ringtone];
+      await pumpTile(tester, soundId: 'default');
+
+      await openSheet(tester);
+
+      expect(inSheet(find.text('Sons do sistema')), findsOneWidget);
+      expect(inSheet(find.text('Toque clássico')), findsOneWidget);
+    });
+
+    testWidgets(
+      'escolher um som do sistema chama onChanged com o id prefixado',
+      (tester) async {
+        systemSounds.sounds = [ringtone];
+        await pumpTile(tester, soundId: 'default');
+        await openSheet(tester);
+
+        await tester.tap(inSheet(find.text('Toque clássico')));
+        await tester.pumpAndSettle();
+
+        expect(changes, [ringtone.id]);
+        expect(find.byType(BottomSheet), findsNothing);
+      },
+    );
+
+    testWidgets('só o som do sistema atual aparece marcado com check', (
+      tester,
+    ) async {
+      systemSounds.sounds = [ringtone];
+      await pumpTile(tester, soundId: ringtone.id);
+
+      await openSheet(tester);
+
+      expect(inSheet(find.byIcon(Icons.check)), findsOneWidget);
+
+      final row = inSheet(find.widgetWithText(ListTile, 'Toque clássico'));
+      expect(
+        find.descendant(of: row, matching: find.byIcon(Icons.check)),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('ouvir um som do sistema toca o id prefixado', (tester) async {
+      systemSounds.sounds = [ringtone];
+      await pumpTile(tester, soundId: 'default');
+      await openSheet(tester);
+
+      // O som do sistema é o último da lista.
+      await tester.tap(inSheet(find.byTooltip('Ouvir')).last);
+      await tester.pumpAndSettle();
+
+      expect(previewer.played, [ringtone.id]);
+      expect(changes, isEmpty);
     });
   });
 }

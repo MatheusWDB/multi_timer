@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:multi_timer/core/constants/app_sounds.dart';
+import 'package:multi_timer/domain/services/sound_previewer.dart';
 import 'package:multi_timer/presentation/providers/dependency_providers.dart';
+import 'package:multi_timer/presentation/providers/sound_catalog_provider.dart';
 
 Future<String?> showSoundPickerSheet(
   BuildContext context, {
@@ -55,38 +57,54 @@ class _SoundPickerListState extends ConsumerState<_SoundPickerList> {
   Widget build(BuildContext context) {
     final previewer = ref.watch(soundPreviewerProvider);
 
+    final soundsSystem = (ref.watch(soundCatalogProvider).value ?? [])
+        .where((sound) => AppSounds.isSystem(sound.id))
+        .toList();
+
     return ListView(
       shrinkWrap: true,
       children: [
-        ...AppSounds.all.map((sound) {
-          final selected = widget.selectedId == sound.id;
-          final playing = _playingId == sound.id;
-
-          return ListTile(
-            title: Text(sound.label),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  onPressed: () async {
-                    if (playing) {
-                      setState(() => _playingId = null);
-                      await previewer.stop();
-                    } else {
-                      setState(() => _playingId = sound.id);
-                      await previewer.play(sound.id);
-                    }
-                  },
-                  icon: Icon(playing ? Icons.stop : Icons.play_arrow),
-                  tooltip: playing ? 'Parar' : 'Ouvir',
-                ),
-                if (selected) const Icon(Icons.check),
-              ],
+        ...AppSounds.all.map((sound) => _builderSoundTile(sound, previewer)),
+        if (soundsSystem.isNotEmpty) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            child: Text(
+              'Sons do sistema',
+              style: Theme.of(context).textTheme.titleSmall,
             ),
-            onTap: () => Navigator.pop(context, sound.id),
-          );
-        }),
+          ),
+          ...soundsSystem.map((sound) => _builderSoundTile(sound, previewer)),
+        ],
       ],
+    );
+  }
+
+  Widget _builderSoundTile(SoundOption sound, SoundPreviewer previewer) {
+    final selected = widget.selectedId == sound.id;
+    final playing = _playingId == sound.id;
+
+    return ListTile(
+      title: Text(sound.label),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            onPressed: () async {
+              if (playing) {
+                setState(() => _playingId = null);
+                await previewer.stop();
+              } else {
+                setState(() => _playingId = sound.id);
+                await previewer.play(sound.id);
+              }
+            },
+            icon: Icon(playing ? Icons.stop : Icons.play_arrow),
+            tooltip: playing ? 'Parar' : 'Ouvir',
+          ),
+          if (selected) const Icon(Icons.check),
+        ],
+      ),
+      onTap: () => Navigator.pop(context, sound.id),
     );
   }
 }
