@@ -32,7 +32,7 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "getSystemSounds" -> {
-                        val ringtoneManager = RingtoneManager(this).apply {
+                        val ringtoneManager = RingtoneManager(applicationContext).apply {
                             setType(
                                 RingtoneManager.TYPE_ALARM or
                                     RingtoneManager.TYPE_NOTIFICATION

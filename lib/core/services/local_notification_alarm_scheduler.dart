@@ -81,6 +81,7 @@ class LocalNotificationAlarmScheduler implements AlarmScheduler {
         ),
       ],
       fullScreenIntent: true,
+      autoCancel: false,
       color: Color(0xFF0E7C86),
     );
 
