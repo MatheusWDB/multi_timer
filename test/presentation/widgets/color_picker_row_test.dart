@@ -53,7 +53,7 @@ void main() {
       for (var i = 1; i <= AppColors.timerColors.length; i++) {
         expect(find.bySemanticsLabel('Cor $i'), findsOneWidget);
       }
-      
+
       handle.dispose();
     });
   });

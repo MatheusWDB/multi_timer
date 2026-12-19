@@ -1,1 +1,1 @@
-enum TimerStatus { running, paused, stopped , finished}
+enum TimerStatus { running, paused, stopped, finished }

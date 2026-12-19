@@ -34,7 +34,7 @@ class _AppShellState extends ConsumerState<AppShell>
     super.initState();
 
     ref.read(soundCatalogProvider);
-    
+
     WidgetsBinding.instance.addObserver(this);
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {

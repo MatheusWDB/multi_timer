@@ -6,7 +6,7 @@ import 'package:timezone/timezone.dart' as tz;
 Future<void> configureLocalTimezone() async {
   initializeTimeZones();
   final localTimezone = await FlutterTimezone.getLocalTimezone();
-  
+
   try {
     tz.setLocalLocation(tz.getLocation(localTimezone.identifier));
   } catch (_) {

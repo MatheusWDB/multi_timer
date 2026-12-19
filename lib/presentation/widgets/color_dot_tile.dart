@@ -85,7 +85,7 @@ class ColorDotTile extends StatelessWidget {
                   ),
                 ],
               ),
-              
+
               if (progress != null) ...[
                 LinearProgressIndicator(
                   value: progress,
