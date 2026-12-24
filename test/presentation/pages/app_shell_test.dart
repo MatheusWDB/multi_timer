@@ -169,8 +169,8 @@ void main() {
 
       expect(find.text('Novo timer'), findsOneWidget);
 
-      await openTab(tester, 'Presets');
-      expect(find.text('Novo preset'), findsOneWidget);
+      await openTab(tester, 'Modelos');
+      expect(find.text('Novo modelo'), findsOneWidget);
 
       await openTab(tester, 'Ajustes');
       expect(find.text('Vibrar'), findsOneWidget);

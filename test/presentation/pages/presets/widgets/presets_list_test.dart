@@ -74,13 +74,13 @@ void main() {
   }
 
   group('PresetsList - exibição', () {
-    testWidgets('sem presets mostra a mensagem de lista vazia', (tester) async {
+    testWidgets('sem modelos mostra a mensagem de lista vazia', (tester) async {
       await pumpList(tester);
 
-      expect(find.text('Nenhum preset ainda'), findsOneWidget);
+      expect(find.text('Nenhum modelo ainda'), findsOneWidget);
     });
 
-    testWidgets('mostra nome, duração e a dica de cada preset, em ordem', (
+    testWidgets('mostra nome, duração e a dica de cada modelo, em ordem', (
       tester,
     ) async {
       await insertPreset('Massa', 480, 1);
@@ -98,7 +98,7 @@ void main() {
   });
 
   group('PresetsList - iniciar', () {
-    testWidgets('o botão play inicia um timer com os dados do preset', (
+    testWidgets('o botão play inicia um timer com os dados do modelo', (
       tester,
     ) async {
       final preset = await insertPreset('Ovo cozido', 600, 0);
@@ -158,7 +158,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(PresetSheet), findsOneWidget);
-      expect(find.text('Editar preset'), findsOneWidget);
+      expect(find.text('Editar modelo'), findsOneWidget);
     });
   });
 

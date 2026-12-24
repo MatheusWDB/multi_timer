@@ -74,7 +74,7 @@ class _PresetSheetState extends ConsumerState<PresetSheet> {
           spacing: 16,
           children: [
             Text(
-              widget.preset != null ? 'Editar preset' : 'Novo preset',
+              widget.preset != null ? 'Editar modelo' : 'Novo modelo',
               style: Theme.of(context).textTheme.titleLarge,
             ),
             TextField(
@@ -111,7 +111,7 @@ class _PresetSheetState extends ConsumerState<PresetSheet> {
                 style: TextButton.styleFrom(
                   foregroundColor: Theme.of(context).colorScheme.error,
                 ),
-                child: Text('Excluir preset'),
+                child: Text('Excluir modelo'),
               ),
           ],
         ),
@@ -179,8 +179,8 @@ class _PresetSheetState extends ConsumerState<PresetSheet> {
 
     final confirmed = await showConfirmDialog(
       context,
-      title: 'Excluir preset',
-      message: 'Tem certeza que deseja excluir o preset "${preset.name}"?',
+      title: 'Excluir modelo',
+      message: 'Tem certeza que deseja excluir o modelo "${preset.name}"?',
       confirmLabel: 'Excluir',
     );
 

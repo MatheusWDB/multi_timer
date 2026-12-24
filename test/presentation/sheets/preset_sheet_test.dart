@@ -109,9 +109,9 @@ void main() {
     ) async {
       await openSheet(tester);
 
-      expect(find.text('Novo preset'), findsOneWidget);
+      expect(find.text('Novo modelo'), findsOneWidget);
       expect(find.text('Galo'), findsOneWidget);
-      expect(find.text('Excluir preset'), findsNothing);
+      expect(find.text('Excluir modelo'), findsNothing);
       expect(canSave(tester), isFalse);
     });
 
@@ -132,7 +132,7 @@ void main() {
       expect(canSave(tester), isFalse); // nome só com espaços
     });
 
-    testWidgets('salva o preset com os dados informados e fecha', (
+    testWidgets('salva o modelo com os dados informados e fecha', (
       tester,
     ) async {
       await openSheet(tester);
@@ -155,16 +155,16 @@ void main() {
   });
 
   group('PresetSheet - editar', () {
-    testWidgets('abre com os dados do preset e o botão de excluir', (
+    testWidgets('abre com os dados do modelo e o botão de excluir', (
       tester,
     ) async {
       final preset = await insertPreset();
       await openSheet(tester, preset: preset);
 
       final field = tester.widget<TextField>(find.byType(TextField));
-      expect(find.text('Editar preset'), findsOneWidget);
+      expect(find.text('Editar modelo'), findsOneWidget);
       expect(field.controller!.text, 'Café coado');
-      expect(find.text('Excluir preset'), findsOneWidget);
+      expect(find.text('Excluir modelo'), findsOneWidget);
       expect(canSave(tester), isTrue);
     });
 
@@ -180,7 +180,7 @@ void main() {
       expect(find.byType(PresetSheet), findsNothing);
     });
 
-    testWidgets('alterar o nome atualiza o mesmo preset', (tester) async {
+    testWidgets('alterar o nome atualiza o mesmo modelo', (tester) async {
       final preset = await insertPreset();
       await openSheet(tester, preset: preset);
 
@@ -195,11 +195,11 @@ void main() {
   });
 
   group('PresetSheet - excluir', () {
-    testWidgets('confirmar exclui o preset e fecha o sheet', (tester) async {
+    testWidgets('confirmar exclui o modelo e fecha o sheet', (tester) async {
       final preset = await insertPreset();
       await openSheet(tester, preset: preset);
 
-      await tester.tap(find.widgetWithText(TextButton, 'Excluir preset'));
+      await tester.tap(find.widgetWithText(TextButton, 'Excluir modelo'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, 'Excluir'));
       await tester.pumpAndSettle();
@@ -208,13 +208,13 @@ void main() {
       expect(find.byType(PresetSheet), findsNothing);
     });
 
-    testWidgets('cancelar a confirmação mantém o preset e o sheet', (
+    testWidgets('cancelar a confirmação mantém o modelo e o sheet', (
       tester,
     ) async {
       final preset = await insertPreset();
       await openSheet(tester, preset: preset);
 
-      await tester.tap(find.widgetWithText(TextButton, 'Excluir preset'));
+      await tester.tap(find.widgetWithText(TextButton, 'Excluir modelo'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Cancelar'));
       await tester.pumpAndSettle();

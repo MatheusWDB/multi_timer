@@ -135,7 +135,7 @@ class _AppShellState extends ConsumerState<AppShell>
           NavigationDestination(
             icon: Icon(Icons.bookmarks_outlined),
             selectedIcon: Icon(Icons.bookmarks),
-            label: 'Presets',
+            label: 'Modelos',
           ),
           NavigationDestination(
             icon: Icon(Icons.history),

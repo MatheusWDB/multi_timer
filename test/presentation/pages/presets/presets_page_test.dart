@@ -49,22 +49,22 @@ void main() {
   }
 
   group('PresetsPage', () {
-    testWidgets('mostra o título, a lista e o botão de novo preset', (
+    testWidgets('mostra o título, a lista e o botão de novo modelo', (
       tester,
     ) async {
       await pumpPage(tester);
 
-      expect(find.text('Presets'), findsOneWidget);
+      expect(find.text('Modelos'), findsOneWidget);
       expect(find.byType(PresetsList), findsOneWidget);
-      expect(find.text('Novo preset'), findsOneWidget);
+      expect(find.text('Novo modelo'), findsOneWidget);
     });
 
-    testWidgets('tocar em "Novo preset" abre o sheet de criação', (
+    testWidgets('tocar em "Novo modelo" abre o sheet de criação', (
       tester,
     ) async {
       await pumpPage(tester);
 
-      await tester.tap(find.text('Novo preset'));
+      await tester.tap(find.text('Novo modelo'));
       await tester.pumpAndSettle();
 
       expect(find.byType(PresetSheet), findsOneWidget);

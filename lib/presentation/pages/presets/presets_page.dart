@@ -8,11 +8,11 @@ class PresetsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Presets')),
+      appBar: AppBar(title: const Text('Modelos')),
       body: const PresetsList(),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => showPresetSheet(context),
-        label: const Text('Novo preset'),
+        label: const Text('Novo modelo'),
         icon: const Icon(Icons.add),
       ),
     );

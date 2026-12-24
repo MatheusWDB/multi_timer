@@ -19,8 +19,8 @@ class PresetsList extends ConsumerWidget {
 
     return AsyncListBody<PresetEntity>(
       empty: EmptyState(
-        message: "Nenhum preset ainda",
-        hint: "Toque em Novo preset para criar o primeiro",
+        message: "Nenhum modelo ainda",
+        hint: "Toque em Novo modelo para criar o primeiro",
         icon: Icons.timer_outlined,
       ),
       builder: (data) => ReorderableListView.builder(
