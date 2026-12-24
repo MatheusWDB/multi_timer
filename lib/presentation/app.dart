@@ -14,6 +14,7 @@ class MainApp extends ConsumerWidget {
         ref.watch(settingsProvider).value?.themeMode ?? AppThemeMode.system;
 
     return MaterialApp(
+      debugShowCheckedModeBanner: false,
       themeMode: ThemeMode.values.byName(themeMode.name),
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
