@@ -2,10 +2,12 @@ package br.com.hematsu.multi_timer
 
 import android.app.KeyguardManager
 import android.content.Context
+import android.content.Intent
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.media.RingtoneManager
 import android.net.Uri
+import android.os.Build
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -131,6 +133,22 @@ class MainActivity : FlutterActivity() {
         super.onDestroy()
     }
 
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        super.onCreate(savedInstanceState)
+        updateLockScreenFlags(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        updateLockScreenFlags(intent)
+    }
+
+    override fun onStop() {
+        updateLockScreenFlags(null)
+        super.onStop()
+    }
+
     private fun releasePreview() {
         previewPlayer?.let {
             try {
@@ -141,6 +159,17 @@ class MainActivity : FlutterActivity() {
             it.release()
         }
         previewPlayer = null
+    }
+
+    private fun updateLockScreenFlags(intent: Intent?) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            val keyguard = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+            val showAlarm =
+                intent?.action == "SELECT_NOTIFICATION" && keyguard.isKeyguardLocked
+
+            setShowWhenLocked(showAlarm)
+            setTurnScreenOn(showAlarm)
+        }
     }
 
     companion object {
