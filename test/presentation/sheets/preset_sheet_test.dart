@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:multi_timer/core/constants/app_colors.dart';
+import 'package:multi_timer/core/constants/app_sounds.dart';
 import 'package:multi_timer/domain/entities/preset.dart';
 import 'package:multi_timer/domain/entities/settings_entity.dart';
 import 'package:multi_timer/domain/exceptions/timer_exceptions.dart';
@@ -15,8 +16,7 @@ import '../../domain/fakes/fake_preset_repository.dart';
 
 class _FakeSettingsRepository implements SettingsRepository {
   @override
-  Future<SettingsEntity> getSettings() async =>
-      const SettingsEntity.defaults().copyWith(defaultSoundId: 'rooster');
+  Future<SettingsEntity> getSettings() async => const SettingsEntity.defaults();
 
   @override
   Future<void> saveSettings(SettingsEntity settings) async {}
@@ -37,7 +37,7 @@ void main() {
         name: 'Café coado',
         durationSeconds: 300,
         color: AppColors.timerColors[1],
-        soundId: 'soft_bell',
+        soundId: AppSounds.defaultId,
         createdAt: fixedNow,
         position: 0,
       ),
@@ -110,7 +110,7 @@ void main() {
       await openSheet(tester);
 
       expect(find.text('Novo modelo'), findsOneWidget);
-      expect(find.text('Galo'), findsOneWidget);
+      expect(find.text(AppSounds.defaultOption.label), findsOneWidget);
       expect(find.text('Excluir modelo'), findsNothing);
       expect(canSave(tester), isFalse);
     });
@@ -147,7 +147,7 @@ void main() {
       expect(preset.name, 'Ovo cozido');
       expect(preset.durationSeconds, 180);
       expect(preset.color, AppColors.timerColors[1]);
-      expect(preset.soundId, 'rooster');
+      expect(preset.soundId, AppSounds.defaultId);
       expect(preset.position, 0);
       expect(preset.createdAt, fixedNow);
       expect(find.byType(PresetSheet), findsNothing);

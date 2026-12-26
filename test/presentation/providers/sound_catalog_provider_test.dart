@@ -45,7 +45,10 @@ void main() {
       expect(catalog, hasLength(AppSounds.all.length + 1));
       expect(catalog.last.id, ringtone.id);
       expect(catalog.last.label, 'Toque clássico');
-      expect(catalog.first.id, AppSounds.all.first.id);
+      expect(
+        catalog.take(AppSounds.all.length).map((sound) => sound.id),
+        AppSounds.all.map((sound) => sound.id),
+      );
     });
 
     test('erro no serviço devolve só os embutidos', () async {

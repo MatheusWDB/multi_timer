@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:multi_timer/core/constants/app_colors.dart';
 import 'package:multi_timer/core/constants/app_limits.dart';
+import 'package:multi_timer/core/constants/app_sounds.dart';
 import 'package:multi_timer/domain/entities/preset.dart';
 import 'package:multi_timer/presentation/providers/presets_provider.dart';
 import 'package:multi_timer/presentation/providers/settings_provider.dart';
@@ -49,7 +50,9 @@ class _PresetSheetState extends ConsumerState<PresetSheet> {
     } else {
       _durationSeconds = 0;
       _color = AppColors.timerColors.first;
-      _soundId = ref.read(settingsProvider).value?.defaultSoundId ?? 'default';
+      _soundId =
+          ref.read(settingsProvider).value?.defaultSoundId ??
+          AppSounds.defaultId;
     }
   }
 

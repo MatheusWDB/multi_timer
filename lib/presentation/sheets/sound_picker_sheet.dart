@@ -64,8 +64,12 @@ class _SoundPickerListState extends ConsumerState<_SoundPickerList> {
     return ListView(
       shrinkWrap: true,
       children: [
-        ...AppSounds.all.map((sound) => _builderSoundTile(sound, previewer)),
+        ...[
+          AppSounds.defaultOption,
+          ...AppSounds.all,
+        ].map((sound) => _builderSoundTile(sound, previewer)),
         if (soundsSystem.isNotEmpty) ...[
+          /** 
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
             child: Text(
@@ -73,6 +77,7 @@ class _SoundPickerListState extends ConsumerState<_SoundPickerList> {
               style: Theme.of(context).textTheme.titleSmall,
             ),
           ),
+          */
           ...soundsSystem.map((sound) => _builderSoundTile(sound, previewer)),
         ],
       ],
@@ -80,7 +85,7 @@ class _SoundPickerListState extends ConsumerState<_SoundPickerList> {
   }
 
   Widget _builderSoundTile(SoundOption sound, SoundPreviewer previewer) {
-    final selected = widget.selectedId == sound.id;
+    final selected = AppSounds.resolve(widget.selectedId) == sound.id;
     final playing = _playingId == sound.id;
 
     return ListTile(

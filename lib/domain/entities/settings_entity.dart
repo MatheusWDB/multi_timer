@@ -1,3 +1,4 @@
+import 'package:multi_timer/core/constants/app_sounds.dart';
 import 'package:multi_timer/domain/entities/app_theme_mode.dart';
 
 class SettingsEntity {
@@ -32,7 +33,7 @@ class SettingsEntity {
   }
 
   const SettingsEntity.defaults()
-    : defaultSoundId = 'default',
+    : defaultSoundId = AppSounds.defaultId,
       vibrate = true,
       keepScreenOn = false,
       themeMode = AppThemeMode.system,

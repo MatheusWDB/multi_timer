@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:multi_timer/core/constants/app_sounds.dart';
 import 'package:multi_timer/domain/entities/app_theme_mode.dart';
 import 'package:multi_timer/domain/entities/settings_entity.dart';
 import 'package:multi_timer/domain/repositories/settings_repository.dart';
@@ -8,8 +9,10 @@ import 'package:multi_timer/presentation/pages/battery_guide/battery_guide_page.
 import 'package:multi_timer/presentation/pages/settings/settings_page.dart';
 import 'package:multi_timer/presentation/providers/dependency_providers.dart';
 
+import '../../../domain/fakes/fake_app_info_service.dart';
 import '../../../domain/fakes/fake_permission_service.dart';
 import '../../../domain/fakes/fake_sound_previewer.dart';
+import '../../../domain/fakes/fake_system_sound_service.dart';
 
 // Repositório em memória: guarda o que foi salvo para o teste conferir.
 class _FakeSettingsRepository implements SettingsRepository {
@@ -27,8 +30,14 @@ class _FakeSettingsRepository implements SettingsRepository {
 }
 
 void main() {
-  const customSettings = SettingsEntity(
-    defaultSoundId: 'rooster',
+  final defaultLabel = AppSounds.defaultOption.label;
+  final ringtone = SoundOption(
+    id: AppSounds.systemIdOf('content://media/internal/audio/media/42'),
+    label: 'Toque clássico',
+  );
+
+  final customSettings = SettingsEntity(
+    defaultSoundId: AppSounds.defaultId,
     vibrate: false,
     keepScreenOn: true,
     themeMode: AppThemeMode.dark,
@@ -36,22 +45,31 @@ void main() {
   );
 
   late _FakeSettingsRepository repository;
+  late FakeSystemSoundService systemSounds;
+  late FakeAppInfoService appInfo;
+
+  setUp(() {
+    systemSounds = FakeSystemSoundService()..sounds = [ringtone];
+    appInfo = FakeAppInfoService();
+  });
 
   Future<void> pumpPage(
     WidgetTester tester, {
-    SettingsEntity settings = customSettings,
+    SettingsEntity? settings,
     bool settle = true,
   }) async {
     tester.view.physicalSize = const Size(800, 1400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
-    repository = _FakeSettingsRepository(settings);
+    repository = _FakeSettingsRepository(settings ?? customSettings);
     final container = ProviderContainer(
       overrides: [
         settingsRepositoryProvider.overrideWithValue(repository),
         soundPreviewerProvider.overrideWithValue(FakeSoundPreviewer()),
         permissionServiceProvider.overrideWithValue(FakePermissionService()),
+        systemSoundServiceProvider.overrideWithValue(systemSounds),
+        appInfoServiceProvider.overrideWithValue(appInfo),
       ],
     );
     addTearDown(container.dispose);
@@ -86,7 +104,7 @@ void main() {
     testWidgets('mostra os valores atuais de cada ajuste', (tester) async {
       await pumpPage(tester);
 
-      expect(find.text('Galo'), findsOneWidget);
+      expect(find.text(defaultLabel), findsOneWidget);
       expect(switchTile(tester, 'Vibrar').value, isFalse);
       expect(switchTile(tester, 'Manter tela ligada').value, isTrue);
 
@@ -99,6 +117,17 @@ void main() {
         find.byType(DropdownMenu<int>),
       );
       expect(retention.initialSelection, 30);
+    });
+
+    testWidgets('som padrão antigo mostra o nome do alarme padrão', (
+      tester,
+    ) async {
+      await pumpPage(
+        tester,
+        settings: customSettings.copyWith(defaultSoundId: 'rooster'),
+      );
+
+      expect(find.text(defaultLabel), findsOneWidget);
     });
 
     testWidgets('retenção fora das opções padrão entra no menu, em ordem', (
@@ -120,6 +149,22 @@ void main() {
         365,
       ]);
       expect(retention.initialSelection, 45);
+    });
+  });
+
+  group('SettingsPage - versão do app', () {
+    testWidgets('mostra a versão no fim da lista', (tester) async {
+      await pumpPage(tester);
+
+      expect(find.text('Versão 1.0.0 (1)'), findsOneWidget);
+    });
+
+    testWidgets('mostra a versão informada pelo serviço', (tester) async {
+      appInfo.version = '2.3.4 (7)';
+
+      await pumpPage(tester);
+
+      expect(find.text('Versão 2.3.4 (7)'), findsOneWidget);
     });
   });
 
@@ -164,13 +209,13 @@ void main() {
       await tester.tap(
         find.descendant(
           of: find.byType(BottomSheet),
-          matching: find.text('Sino suave'),
+          matching: find.text('Toque clássico'),
         ),
       );
       await tester.pumpAndSettle();
 
-      expect(repository.current.defaultSoundId, 'soft_bell');
-      expect(find.text('Sino suave'), findsOneWidget);
+      expect(repository.current.defaultSoundId, ringtone.id);
+      expect(find.text('Toque clássico'), findsOneWidget);
     });
 
     testWidgets('escolher outra retenção salva os dias', (tester) async {
@@ -198,7 +243,7 @@ void main() {
       await tester.tap(find.widgetWithText(SwitchListTile, 'Vibrar'));
       await tester.pumpAndSettle();
 
-      expect(repository.current.defaultSoundId, 'rooster');
+      expect(repository.current.defaultSoundId, AppSounds.defaultId);
       expect(repository.current.keepScreenOn, isTrue);
       expect(repository.current.historyRetentionDays, 30);
       expect(repository.current.vibrate, isTrue);

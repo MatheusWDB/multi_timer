@@ -42,7 +42,9 @@ class LocalNotificationAlarmScheduler implements AlarmScheduler {
     final isSystem = AppSounds.isSystem(timer.soundId);
     final isAvailable =
         !isSystem || await systemSoundService.isAvailable(timer.soundId);
-    final effectiveSound = isAvailable ? timer.soundId : 'default';
+    final effectiveSound = isAvailable
+        ? AppSounds.resolve(timer.soundId)
+        : AppSounds.defaultId;
     final useSystemSound = AppSounds.isSystem(effectiveSound);
 
     final channelId =

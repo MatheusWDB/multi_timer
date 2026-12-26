@@ -5,22 +5,49 @@ import 'package:multi_timer/core/constants/notification_constants.dart';
 void main() {
   const ringtoneUri = 'content://media/internal/audio/media/42';
   final ringtoneId = AppSounds.systemIdOf(ringtoneUri);
+  final defaultLabel = AppSounds.defaultOption.label;
+
+  group('AppSounds.defaultOption', () {
+    test('usa o id e a uri do alarme padrão do aparelho', () {
+      expect(AppSounds.defaultUri, 'content://settings/system/alarm_alert');
+      expect(AppSounds.defaultOption.id, AppSounds.defaultId);
+      expect(
+        AppSounds.defaultId,
+        'system:content://settings/system/alarm_alert',
+      );
+      expect(AppSounds.defaultOption.label, 'Alarme padrão do aparelho');
+    });
+
+    test('o id padrão é um som do sistema e devolve a uri padrão', () {
+      expect(AppSounds.isSystem(AppSounds.defaultId), isTrue);
+      expect(AppSounds.uriOf(AppSounds.defaultId), AppSounds.defaultUri);
+    });
+  });
 
   group('AppSounds.labelOf', () {
-    // Percorre o catálogo inteiro: se alguém trocar um label ou id,
-    // o teste acusa. O "for" gera um teste para cada som.
+    test('o id padrão devolve o label do alarme padrão', () {
+      expect(AppSounds.labelOf(AppSounds.defaultId), defaultLabel);
+    });
+
+    // Percorre o catálogo embutido: hoje está vazio, mas o teste passa a
+    // valer sozinho quando houver sons novos.
     for (final sound in AppSounds.all) {
       test('devolve o label do som "${sound.id}"', () {
         expect(AppSounds.labelOf(sound.id), sound.label);
       });
     }
 
-    test('id desconhecido devolve o label do primeiro som', () {
-      expect(AppSounds.labelOf('inexistente'), AppSounds.all.first.label);
+    test('id desconhecido devolve o label do alarme padrão', () {
+      expect(AppSounds.labelOf('inexistente'), defaultLabel);
     });
 
-    test('id vazio devolve o label do primeiro som', () {
-      expect(AppSounds.labelOf(''), AppSounds.all.first.label);
+    test('id vazio devolve o label do alarme padrão', () {
+      expect(AppSounds.labelOf(''), defaultLabel);
+    });
+
+    test('id de um som embutido antigo devolve o label do alarme padrão', () {
+      expect(AppSounds.labelOf('soft_bell'), defaultLabel);
+      expect(AppSounds.labelOf('default'), defaultLabel);
     });
   });
 
@@ -31,32 +58,30 @@ void main() {
       expect(AppSounds.labelOf(ringtoneId, extra: extra), 'Toque clássico');
     });
 
-    test('som embutido continua usando o label do app', () {
-      final conflicting = [const SoundOption(id: 'default', label: 'Outro')];
+    test('o alarme padrão continua usando o label do app', () {
+      final conflicting = [
+        SoundOption(id: AppSounds.defaultId, label: 'Outro'),
+      ];
 
       expect(
-        AppSounds.labelOf('default', extra: conflicting),
-        AppSounds.all.first.label,
+        AppSounds.labelOf(AppSounds.defaultId, extra: conflicting),
+        defaultLabel,
       );
     });
 
-    test('id fora do catálogo e dos extras devolve o primeiro som', () {
+    test('id fora do catálogo e dos extras devolve o alarme padrão', () {
       expect(
         AppSounds.labelOf('system:content://sumiu', extra: extra),
-        AppSounds.all.first.label,
+        defaultLabel,
       );
     });
 
-    test('sem extras o id do sistema devolve o primeiro som', () {
-      expect(AppSounds.labelOf(ringtoneId), AppSounds.all.first.label);
+    test('sem extras o id do sistema devolve o alarme padrão', () {
+      expect(AppSounds.labelOf(ringtoneId), defaultLabel);
     });
   });
 
   group('AppSounds.all', () {
-    test('contém o som "default", usado como padrão nas configurações', () {
-      expect(AppSounds.all.any((sound) => sound.id == 'default'), isTrue);
-    });
-
     test('não tem ids repetidos', () {
       final ids = AppSounds.all.map((sound) => sound.id).toList();
 
@@ -68,6 +93,46 @@ void main() {
         expect(AppSounds.isSystem(sound.id), isFalse);
       }
     });
+  });
+
+  group('AppSounds.isEmbedded', () {
+    test('ids que não estão no catálogo embutido não são embutidos', () {
+      expect(AppSounds.isEmbedded('soft_bell'), isFalse);
+      expect(AppSounds.isEmbedded(ringtoneId), isFalse);
+      expect(AppSounds.isEmbedded(AppSounds.defaultId), isFalse);
+    });
+
+    for (final sound in AppSounds.all) {
+      test('o som "${sound.id}" é embutido', () {
+        expect(AppSounds.isEmbedded(sound.id), isTrue);
+      });
+    }
+  });
+
+  group('AppSounds.resolve', () {
+    test('som do sistema continua o mesmo', () {
+      expect(AppSounds.resolve(ringtoneId), ringtoneId);
+    });
+
+    test('o alarme padrão continua o mesmo', () {
+      expect(AppSounds.resolve(AppSounds.defaultId), AppSounds.defaultId);
+    });
+
+    test('ids antigos dos sons removidos caem no alarme padrão', () {
+      for (final oldId in ['default', 'soft_bell', 'digital_beep', 'rooster']) {
+        expect(AppSounds.resolve(oldId), AppSounds.defaultId);
+      }
+    });
+
+    test('id vazio cai no alarme padrão', () {
+      expect(AppSounds.resolve(''), AppSounds.defaultId);
+    });
+
+    for (final sound in AppSounds.all) {
+      test('som embutido "${sound.id}" continua o mesmo', () {
+        expect(AppSounds.resolve(sound.id), sound.id);
+      });
+    }
   });
 
   group('AppSounds.assetPathOf', () {
@@ -134,6 +199,17 @@ void main() {
 
     test('som do sistema usa "sys" mais o hash do id', () {
       expect(AppSounds.channelKeyOf(ringtoneId), 'sys3d20b34a');
+    });
+
+    test('o alarme padrão também gera uma chave "sys"', () {
+      expect(
+        AppSounds.channelKeyOf(AppSounds.defaultId),
+        matches(RegExp(r'^sys[0-9a-f]+$')),
+      );
+      expect(
+        AppSounds.channelKeyOf(AppSounds.defaultId),
+        isNot(AppSounds.channelKeyOf(ringtoneId)),
+      );
     });
 
     test('a mesma uri sempre gera a mesma chave', () {

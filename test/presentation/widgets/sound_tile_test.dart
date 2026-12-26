@@ -9,6 +9,7 @@ import '../../domain/fakes/fake_sound_previewer.dart';
 import '../../domain/fakes/fake_system_sound_service.dart';
 
 void main() {
+  final defaultLabel = AppSounds.defaultOption.label;
   final ringtone = SoundOption(
     id: AppSounds.systemIdOf('content://media/internal/audio/media/42'),
     label: 'Toque clássico',
@@ -60,64 +61,90 @@ void main() {
 
   group('SoundTile - exibição', () {
     testWidgets('mostra o título e o nome do som atual', (tester) async {
-      await pumpTile(tester, soundId: 'soft_bell');
+      await pumpTile(tester, soundId: AppSounds.defaultId);
 
       expect(find.text('Som'), findsOneWidget);
-      expect(find.text(AppSounds.labelOf('soft_bell')), findsOneWidget);
+      expect(find.text(defaultLabel), findsOneWidget);
     });
 
-    testWidgets('id desconhecido mostra o nome do primeiro som', (
+    testWidgets('id desconhecido mostra o nome do alarme padrão', (
       tester,
     ) async {
       await pumpTile(tester, soundId: 'inexistente');
 
-      expect(find.text(AppSounds.all.first.label), findsOneWidget);
+      expect(find.text(defaultLabel), findsOneWidget);
+    });
+
+    testWidgets('id de um som embutido antigo mostra o alarme padrão', (
+      tester,
+    ) async {
+      await pumpTile(tester, soundId: 'soft_bell');
+
+      expect(find.text(defaultLabel), findsOneWidget);
     });
   });
 
   group('SoundPickerSheet - lista', () {
-    testWidgets('tocar no tile abre o sheet com todos os sons', (tester) async {
-      await pumpTile(tester, soundId: 'default');
+    testWidgets('tocar no tile abre o sheet com o alarme padrão', (
+      tester,
+    ) async {
+      await pumpTile(tester, soundId: AppSounds.defaultId);
 
       await openSheet(tester);
 
       expect(find.byType(BottomSheet), findsOneWidget);
+      expect(inSheet(find.text(defaultLabel)), findsOneWidget);
       for (final sound in AppSounds.all) {
         expect(inSheet(find.text(sound.label)), findsOneWidget);
       }
     });
 
     testWidgets('só o som atual aparece marcado com check', (tester) async {
-      await pumpTile(tester, soundId: 'rooster');
+      await pumpTile(tester, soundId: AppSounds.defaultId);
 
       await openSheet(tester);
 
       expect(inSheet(find.byIcon(Icons.check)), findsOneWidget);
 
-      final rooster = inSheet(find.widgetWithText(ListTile, 'Galo'));
+      final row = inSheet(find.widgetWithText(ListTile, defaultLabel));
       expect(
-        find.descendant(of: rooster, matching: find.byIcon(Icons.check)),
+        find.descendant(of: row, matching: find.byIcon(Icons.check)),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('id antigo aparece marcado como o alarme padrão', (
+      tester,
+    ) async {
+      await pumpTile(tester, soundId: 'soft_bell');
+
+      await openSheet(tester);
+
+      final row = inSheet(find.widgetWithText(ListTile, defaultLabel));
+      expect(
+        find.descendant(of: row, matching: find.byIcon(Icons.check)),
         findsOneWidget,
       );
     });
   });
 
   group('SoundPickerSheet - escolha', () {
-    testWidgets('escolher um som chama onChanged com o id e fecha o sheet', (
+    testWidgets('escolher o alarme padrão chama onChanged com o id e fecha', (
       tester,
     ) async {
-      await pumpTile(tester, soundId: 'default');
+      systemSounds.sounds = [ringtone];
+      await pumpTile(tester, soundId: ringtone.id);
       await openSheet(tester);
 
-      await tester.tap(inSheet(find.text('Sino suave')));
+      await tester.tap(inSheet(find.text(defaultLabel)));
       await tester.pumpAndSettle();
 
-      expect(changes, ['soft_bell']);
+      expect(changes, [AppSounds.defaultId]);
       expect(find.byType(BottomSheet), findsNothing);
     });
 
     testWidgets('fechar sem escolher não chama onChanged', (tester) async {
-      await pumpTile(tester, soundId: 'default');
+      await pumpTile(tester, soundId: AppSounds.defaultId);
       await openSheet(tester);
 
       // Canto da tela: fica na área escura, fora do sheet.
@@ -133,14 +160,14 @@ void main() {
     testWidgets('ouvir toca o som sem selecionar nem fechar o sheet', (
       tester,
     ) async {
-      await pumpTile(tester, soundId: 'default');
+      await pumpTile(tester, soundId: AppSounds.defaultId);
       await openSheet(tester);
 
-      // Segundo item da lista: soft_bell.
-      await tester.tap(inSheet(find.byTooltip('Ouvir')).at(1));
+      // Primeiro item da lista: o alarme padrão.
+      await tester.tap(inSheet(find.byTooltip('Ouvir')).first);
       await tester.pumpAndSettle();
 
-      expect(previewer.played, ['soft_bell']);
+      expect(previewer.played, [AppSounds.defaultId]);
       expect(changes, isEmpty);
       expect(find.byType(BottomSheet), findsOneWidget);
       expect(inSheet(find.byTooltip('Parar')), findsOneWidget);
@@ -149,7 +176,7 @@ void main() {
     testWidgets('tocar de novo no som que está tocando para a pré-escuta', (
       tester,
     ) async {
-      await pumpTile(tester, soundId: 'default');
+      await pumpTile(tester, soundId: AppSounds.defaultId);
       await openSheet(tester);
       await tester.tap(inSheet(find.byTooltip('Ouvir')).first);
       await tester.pumpAndSettle();
@@ -159,16 +186,17 @@ void main() {
 
       expect(previewer.stopCalls, 1);
       expect(inSheet(find.byTooltip('Parar')), findsNothing);
+      // O alarme padrão mais os sons embutidos.
       expect(
         inSheet(find.byTooltip('Ouvir')),
-        findsNWidgets(AppSounds.all.length),
+        findsNWidgets(1 + AppSounds.all.length),
       );
     });
 
     testWidgets('quando o som termina sozinho o botão volta a "Ouvir"', (
       tester,
     ) async {
-      await pumpTile(tester, soundId: 'default');
+      await pumpTile(tester, soundId: AppSounds.defaultId);
       await openSheet(tester);
       await tester.tap(inSheet(find.byTooltip('Ouvir')).first);
       await tester.pumpAndSettle();
@@ -183,15 +211,17 @@ void main() {
     testWidgets('ouvir outro som toca o novo e marca só ele como tocando', (
       tester,
     ) async {
-      await pumpTile(tester, soundId: 'default');
+      systemSounds.sounds = [ringtone];
+      await pumpTile(tester, soundId: AppSounds.defaultId);
       await openSheet(tester);
 
       await tester.tap(inSheet(find.byTooltip('Ouvir')).first);
       await tester.pumpAndSettle();
+      // O primeiro já está tocando, então o primeiro "Ouvir" é o próximo.
       await tester.tap(inSheet(find.byTooltip('Ouvir')).first);
       await tester.pumpAndSettle();
 
-      expect(previewer.played, ['default', 'soft_bell']);
+      expect(previewer.played, [AppSounds.defaultId, ringtone.id]);
       expect(inSheet(find.byTooltip('Parar')), findsOneWidget);
     });
   });
@@ -205,41 +235,49 @@ void main() {
       expect(find.text('Toque clássico'), findsOneWidget);
     });
 
-    testWidgets('som do sistema que sumiu mostra o nome do primeiro som', (
+    testWidgets('som do sistema que sumiu mostra o nome do alarme padrão', (
       tester,
     ) async {
       await pumpTile(tester, soundId: ringtone.id);
 
-      expect(find.text(AppSounds.all.first.label), findsOneWidget);
+      expect(find.text(defaultLabel), findsOneWidget);
     });
 
-    testWidgets('sem sons do sistema o sheet não mostra a seção', (
+    testWidgets('sem sons do sistema o sheet mostra só o alarme padrão', (
       tester,
     ) async {
-      await pumpTile(tester, soundId: 'default');
+      await pumpTile(tester, soundId: AppSounds.defaultId);
 
       await openSheet(tester);
 
-      expect(inSheet(find.text('Sons do sistema')), findsNothing);
+      expect(
+        inSheet(find.byType(ListTile)),
+        findsNWidgets(1 + AppSounds.all.length),
+      );
     });
 
-    testWidgets('com sons do sistema o sheet mostra a seção e os sons', (
-      tester,
-    ) async {
-      systemSounds.sounds = [ringtone];
-      await pumpTile(tester, soundId: 'default');
+    testWidgets(
+      'com sons do sistema o sheet mostra o alarme padrão e os sons',
+      (tester) async {
+        systemSounds.sounds = [ringtone];
+        await pumpTile(tester, soundId: AppSounds.defaultId);
 
-      await openSheet(tester);
+        await openSheet(tester);
 
-      expect(inSheet(find.text('Sons do sistema')), findsOneWidget);
-      expect(inSheet(find.text('Toque clássico')), findsOneWidget);
-    });
+        expect(inSheet(find.text(defaultLabel)), findsOneWidget);
+        expect(inSheet(find.text('Toque clássico')), findsOneWidget);
+        expect(
+          inSheet(find.byType(ListTile)),
+          findsNWidgets(1 + AppSounds.all.length + 1),
+        );
+      },
+    );
 
     testWidgets(
       'escolher um som do sistema chama onChanged com o id prefixado',
       (tester) async {
         systemSounds.sounds = [ringtone];
-        await pumpTile(tester, soundId: 'default');
+        await pumpTile(tester, soundId: AppSounds.defaultId);
         await openSheet(tester);
 
         await tester.tap(inSheet(find.text('Toque clássico')));
@@ -269,7 +307,7 @@ void main() {
 
     testWidgets('ouvir um som do sistema toca o id prefixado', (tester) async {
       systemSounds.sounds = [ringtone];
-      await pumpTile(tester, soundId: 'default');
+      await pumpTile(tester, soundId: AppSounds.defaultId);
       await openSheet(tester);
 
       // O som do sistema é o último da lista.

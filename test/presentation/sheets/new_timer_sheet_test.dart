@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:multi_timer/core/constants/app_colors.dart';
 import 'package:multi_timer/core/constants/app_limits.dart';
+import 'package:multi_timer/core/constants/app_sounds.dart';
 import 'package:multi_timer/domain/entities/settings_entity.dart';
 import 'package:multi_timer/domain/entities/timer.dart';
 import 'package:multi_timer/domain/entities/timer_status.dart';
@@ -13,6 +14,7 @@ import 'package:multi_timer/presentation/providers/settings_provider.dart';
 import 'package:multi_timer/presentation/sheets/new_timer_sheet.dart';
 
 import '../../domain/fakes/fake_alarm_scheduler.dart';
+import '../../domain/fakes/fake_system_sound_service.dart';
 import '../../domain/fakes/fake_timer_repository.dart';
 
 // Repositório de configurações em memória, só para este teste.
@@ -33,12 +35,19 @@ void main() {
   // Com a escala de fonte padrão (1.0), cada item da roda mede 48.
   const itemExtent = 48.0;
 
+  final ringtone = SoundOption(
+    id: AppSounds.systemIdOf('content://media/internal/audio/media/42'),
+    label: 'Toque clássico',
+  );
+
   late FakeTimerRepository repository;
   late FakeAlarmScheduler scheduler;
+  late FakeSystemSoundService systemSounds;
 
   setUp(() {
     repository = FakeTimerRepository();
     scheduler = FakeAlarmScheduler();
+    systemSounds = FakeSystemSoundService()..sounds = [ringtone];
   });
 
   TimerEntity buildActiveTimer(int index) {
@@ -57,10 +66,7 @@ void main() {
 
   // Abre o sheet por um botão. A tela observa os providers para que eles
   // já estejam carregados quando o sheet ler as configurações.
-  Future<void> openSheet(
-    WidgetTester tester, {
-    String defaultSoundId = 'rooster',
-  }) async {
+  Future<void> openSheet(WidgetTester tester, {String? defaultSoundId}) async {
     // Tela alta, para o botão "Iniciar" caber sem precisar rolar.
     tester.view.physicalSize = const Size(800, 1400);
     tester.view.devicePixelRatio = 1.0;
@@ -71,10 +77,11 @@ void main() {
         timerRepositoryProvider.overrideWithValue(repository),
         alarmSchedulerProvider.overrideWithValue(scheduler),
         clockProvider.overrideWithValue(() => fixedNow),
+        systemSoundServiceProvider.overrideWithValue(systemSounds),
         settingsRepositoryProvider.overrideWithValue(
           _FakeSettingsRepository(
             const SettingsEntity.defaults().copyWith(
-              defaultSoundId: defaultSoundId,
+              defaultSoundId: defaultSoundId ?? AppSounds.defaultId,
             ),
           ),
         ),
@@ -123,13 +130,19 @@ void main() {
   }
 
   group('NewTimerSheet - abertura', () {
-    testWidgets('mostra o título e o som padrão das configurações', (
+    testWidgets('mostra o título e o alarme padrão como som inicial', (
       tester,
     ) async {
-      await openSheet(tester, defaultSoundId: 'rooster');
+      await openSheet(tester);
 
       expect(find.text('Novo timer'), findsOneWidget);
-      expect(find.text('Galo'), findsOneWidget);
+      expect(find.text(AppSounds.defaultOption.label), findsOneWidget);
+    });
+
+    testWidgets('usa o som padrão definido nas configurações', (tester) async {
+      await openSheet(tester, defaultSoundId: ringtone.id);
+
+      expect(find.text('Toque clássico'), findsOneWidget);
     });
 
     testWidgets('começa com duração zero e o botão Iniciar desabilitado', (
@@ -153,7 +166,7 @@ void main() {
     testWidgets('cria o timer com os dados informados, agenda e fecha', (
       tester,
     ) async {
-      await openSheet(tester, defaultSoundId: 'rooster');
+      await openSheet(tester, defaultSoundId: ringtone.id);
 
       await tester.enterText(find.byType(TextField), 'Macarrão');
       await tester.tap(find.byType(Ink).at(1));
@@ -168,7 +181,7 @@ void main() {
       expect(timer.name, 'Macarrão');
       expect(timer.durationSeconds, 180);
       expect(timer.color, AppColors.timerColors[1]);
-      expect(timer.soundId, 'rooster');
+      expect(timer.soundId, ringtone.id);
       expect(timer.status, TimerStatus.running);
       expect(scheduler.scheduled[timer.notificationId], timer.endsAt);
       expect(find.byType(NewTimerSheet), findsNothing);

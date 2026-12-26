@@ -8,15 +8,26 @@ class SoundOption {
 }
 
 abstract final class AppSounds {
-  static const List<SoundOption> all = [
-    SoundOption(id: 'default', label: 'Alarme clássico'),
-    SoundOption(id: 'soft_bell', label: 'Sino suave'),
-    SoundOption(id: 'digital_beep', label: 'Bip digital'),
-    SoundOption(id: 'rooster', label: 'Galo'),
-    SoundOption(id: 'cuckoo', label: 'Cuco'),
-  ];
+  static const List<SoundOption> all = [];
+
+  static const String defaultUri = 'content://settings/system/alarm_alert';
 
   static const String systemPrefix = 'system:';
+
+  static const String defaultId = '$systemPrefix$defaultUri';
+
+  static const SoundOption defaultOption = SoundOption(
+    id: defaultId,
+    label: 'Alarme padrão do aparelho',
+  );
+
+  static bool isEmbedded(String id) {
+    return all.any((option) => option.id == id);
+  }
+
+  static String resolve(String id) {
+    return isEmbedded(id) || isSystem(id) ? id : defaultId;
+  }
 
   static bool isSystem(String id) {
     return id.startsWith(systemPrefix);
@@ -36,10 +47,9 @@ abstract final class AppSounds {
   }
 
   static String labelOf(String id, {List<SoundOption> extra = const []}) {
-    return [
-      ...all,
-      ...extra,
-    ].firstWhere((option) => option.id == id, orElse: () => all.first).label;
+    return [defaultOption, ...all, ...extra]
+        .firstWhere((option) => option.id == id, orElse: () => defaultOption)
+        .label;
   }
 
   static String assetPathOf(String id) {
