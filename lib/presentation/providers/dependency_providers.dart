@@ -5,6 +5,7 @@ import 'package:multi_timer/core/services/local_notification_alarm_scheduler.dar
 import 'package:multi_timer/core/services/method_channel_device_lock_service.dart';
 import 'package:multi_timer/core/services/method_channel_system_sound_previewer.dart';
 import 'package:multi_timer/core/services/method_channel_system_sound_service.dart';
+import 'package:multi_timer/core/services/package_info_app_info_service.dart';
 import 'package:multi_timer/core/services/permission_handler_permission_service.dart';
 import 'package:multi_timer/core/services/routing_sound_previewer.dart';
 import 'package:multi_timer/core/services/wakelock_plus_screen_wakelock.dart';
@@ -16,6 +17,7 @@ import 'package:multi_timer/domain/repositories/preset_repository.dart';
 import 'package:multi_timer/domain/repositories/settings_repository.dart';
 import 'package:multi_timer/domain/repositories/timer_repository.dart';
 import 'package:multi_timer/domain/services/alarm_scheduler.dart';
+import 'package:multi_timer/domain/services/app_info_service.dart';
 import 'package:multi_timer/domain/services/device_lock_service.dart';
 import 'package:multi_timer/domain/services/permission_service.dart';
 import 'package:multi_timer/domain/services/screen_wakelock.dart';
@@ -80,3 +82,6 @@ DeviceLockService deviceLockService(Ref ref) =>
 @Riverpod(keepAlive: true)
 SystemSoundService systemSoundService(Ref ref) =>
     MethodChannelSystemSoundService();
+
+@Riverpod(keepAlive: true)
+AppInfoService appInfoService(Ref ref) => PackageInfoAppInfoService();

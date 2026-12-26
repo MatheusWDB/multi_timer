@@ -490,3 +490,44 @@ final class SystemSoundServiceProvider
 
 String _$systemSoundServiceHash() =>
     r'e90660fb01490e1d2dc30adde906a1b52782900a';
+
+@ProviderFor(appInfoService)
+final appInfoServiceProvider = AppInfoServiceProvider._();
+
+final class AppInfoServiceProvider
+    extends $FunctionalProvider<AppInfoService, AppInfoService, AppInfoService>
+    with $Provider<AppInfoService> {
+  AppInfoServiceProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'appInfoServiceProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$appInfoServiceHash();
+
+  @$internal
+  @override
+  $ProviderElement<AppInfoService> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  AppInfoService create(Ref ref) {
+    return appInfoService(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(AppInfoService value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<AppInfoService>(value),
+    );
+  }
+}
+
+String _$appInfoServiceHash() => r'15c89e59122a9eb3a187a042a85f8b76d912ed59';

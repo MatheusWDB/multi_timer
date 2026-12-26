@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:multi_timer/domain/entities/app_theme_mode.dart';
 import 'package:multi_timer/domain/entities/settings_entity.dart';
 import 'package:multi_timer/presentation/pages/battery_guide/battery_guide_page.dart';
+import 'package:multi_timer/presentation/providers/app_version_provider.dart';
 import 'package:multi_timer/presentation/providers/settings_provider.dart';
 import 'package:multi_timer/presentation/widgets/sound_tile.dart';
 
@@ -28,6 +29,8 @@ class SettingsPage extends ConsumerWidget {
                 retentionDaysOptions.add(historyRetentionDays);
                 retentionDaysOptions.sort();
               }
+
+              final version = ref.watch(appVersionProvider).value;
 
               return ListView(
                 children: [
@@ -106,6 +109,18 @@ class SettingsPage extends ConsumerWidget {
                       );
                     },
                   ),
+                  if (version != null) ...[
+                    Padding(
+                      padding: EdgeInsetsGeometry.all(18),
+                      child: Text(
+                        'Versão $version',
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               );
             },
